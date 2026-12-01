@@ -14,43 +14,50 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+        private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(
-            JwtAuthenticationFilter jwtAuthenticationFilter) {
-        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-    }
+        public SecurityConfig(
+                        JwtAuthenticationFilter jwtAuthenticationFilter) {
+                this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        }
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
+        @Bean
+        public SecurityFilterChain securityFilterChain(
+                        HttpSecurity http) throws Exception {
 
-        http
-                .csrf(csrf -> csrf.disable())
+                http
+                                .csrf(csrf -> csrf.disable())
 
-                .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                                .sessionManagement(session -> session
+                                                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/api/users/register",
-                                "/api/auth/**",
-                                "/api/users/count")
-                        .permitAll()
+                                .authorizeHttpRequests(auth -> auth
 
-                        // Reading aptitude tests requires login.
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/aptitude/**")
-                        .hasAnyRole("STUDENT", "ADMIN")
+                                                .requestMatchers(
+                                                                "/api/users/register",
+                                                                "/api/auth/**",
+                                                                "/api/users/count")
+                                                .permitAll()
 
-                        // All other requests require authentication.
-                        .anyRequest().authenticated())
+                                                // Only students can submit aptitude tests.
+                                                .requestMatchers(
+                                                                HttpMethod.POST,
+                                                                "/api/aptitude/tests/*/submit")
+                                                .hasRole("STUDENT")
 
-                .addFilterBefore(
-                        jwtAuthenticationFilter,
-                        UsernamePasswordAuthenticationFilter.class);
+                                                // Students and admins can access aptitude GET endpoints.
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/aptitude/**")
+                                                .hasAnyRole("STUDENT", "ADMIN")
 
-        return http.build();
-    }
+                                                // All remaining requests require authentication.
+                                                .anyRequest().authenticated())
+
+                                .addFilterBefore(
+                                                jwtAuthenticationFilter,
+                                                UsernamePasswordAuthenticationFilter.class);
+
+                return http.build();
+        }
 }

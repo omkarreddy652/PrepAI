@@ -1,9 +1,14 @@
+
 package interview_platform.controller;
 
+import interview_platform.dto.StudentProfileRequest;
 import interview_platform.entity.StudentProfile;
 import interview_platform.entity.User;
 import interview_platform.service.StudentProfileService;
 import interview_platform.service.UserService;
+
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -29,15 +34,10 @@ public class StudentProfileController {
     public ResponseEntity<?> getProfile(
             Authentication authentication) {
 
-        String email = authentication.getName();
-
-        User user = userService
-                .getUserByEmail(email)
-                .orElse(null);
+        User user = getAuthenticatedUser(authentication);
 
         if (user == null) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("User not found");
         }
 
@@ -46,69 +46,111 @@ public class StudentProfileController {
                 .orElse(null);
 
         if (profile == null) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("Student profile not found");
         }
 
-        return ResponseEntity.ok(
-                new ProfileResponse(
-                        profile.getProfileId(),
-                        profile.getPhone(),
-                        profile.getCollege(),
-                        profile.getDegree(),
-                        profile.getBranch(),
-                        profile.getGraduationYear(),
-                        profile.getSkills()
-                )
-        );
+        return ResponseEntity.ok(toResponse(profile));
     }
 
     // Create logged-in student's profile
     @PostMapping
     public ResponseEntity<?> createProfile(
             Authentication authentication,
-            @RequestBody StudentProfile profile) {
+            @Valid @RequestBody StudentProfileRequest request) {
 
-        String email = authentication.getName();
-
-        User user = userService
-                .getUserByEmail(email)
-                .orElse(null);
+        User user = getAuthenticatedUser(authentication);
 
         if (user == null) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body("User not found");
         }
 
-        if (profileService
-                .getProfileByUserId(user.getUserId())
-                .isPresent()) {
+        if (profileService.getProfileByUserId(
+                user.getUserId()).isPresent()) {
 
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
+            return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body("Student profile already exists");
         }
 
+        StudentProfile profile = new StudentProfile();
+
         profile.setUser(user);
+        applyRequest(profile, request);
 
-        StudentProfile savedProfile =
-                profileService.saveProfile(profile);
+        StudentProfile savedProfile = profileService.saveProfile(profile);
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(
-                        new ProfileResponse(
-                                savedProfile.getProfileId(),
-                                savedProfile.getPhone(),
-                                savedProfile.getCollege(),
-                                savedProfile.getDegree(),
-                                savedProfile.getBranch(),
-                                savedProfile.getGraduationYear(),
-                                savedProfile.getSkills()
-                        )
-                );
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(toResponse(savedProfile));
+    }
+
+    // Update logged-in student's profile
+    @PutMapping
+    public ResponseEntity<?> updateProfile(
+            Authentication authentication,
+            @Valid @RequestBody StudentProfileRequest request) {
+
+        User user = getAuthenticatedUser(authentication);
+
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("User not found");
+        }
+
+        try {
+            StudentProfile updatedProfile = profileService.updateProfile(
+                    user.getUserId(),
+                    request.getPhone(),
+                    request.getCollege(),
+                    request.getDegree(),
+                    request.getBranch(),
+                    request.getGraduationYear(),
+                    request.getSkills());
+
+            return ResponseEntity.ok(toResponse(updatedProfile));
+
+        } catch (IllegalArgumentException exception) {
+
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(exception.getMessage());
+        }
+    }
+
+    private User getAuthenticatedUser(
+            Authentication authentication) {
+
+        if (authentication == null ||
+                authentication.getName() == null) {
+            return null;
+        }
+
+        return userService
+                .getUserByEmail(authentication.getName())
+                .orElse(null);
+    }
+
+    private void applyRequest(
+            StudentProfile profile,
+            StudentProfileRequest request) {
+
+        profile.setPhone(request.getPhone());
+        profile.setCollege(request.getCollege());
+        profile.setDegree(request.getDegree());
+        profile.setBranch(request.getBranch());
+        profile.setGraduationYear(request.getGraduationYear());
+        profile.setSkills(request.getSkills());
+    }
+
+    private ProfileResponse toResponse(StudentProfile profile) {
+
+        return new ProfileResponse(
+                profile.getProfileId(),
+                profile.getPhone(),
+                profile.getCollege(),
+                profile.getDegree(),
+                profile.getBranch(),
+                profile.getGraduationYear(),
+                profile.getSkills());
     }
 
     // Safe profile response

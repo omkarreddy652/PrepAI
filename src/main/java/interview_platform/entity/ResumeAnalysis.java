@@ -1,7 +1,7 @@
+
 package interview_platform.entity;
 
 import jakarta.persistence.*;
-
 import java.time.LocalDateTime;
 
 @Entity
@@ -12,9 +12,15 @@ public class ResumeAnalysis {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer analysisId;
 
-    @OneToOne
-    @JoinColumn(name = "resume_id", nullable = false, unique = true)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "resume_id", nullable = false)
     private Resume resume;
+
+    @Column(name = "selected_role", length = 150)
+    private String selectedRole;
+
+    @Column(name = "job_description", columnDefinition = "LONGTEXT")
+    private String jobDescription;
 
     @Column(name = "ats_score")
     private Double atsScore;
@@ -53,6 +59,22 @@ public class ResumeAnalysis {
         this.resume = resume;
     }
 
+    public String getSelectedRole() {
+        return selectedRole;
+    }
+
+    public void setSelectedRole(String selectedRole) {
+        this.selectedRole = selectedRole;
+    }
+
+    public String getJobDescription() {
+        return jobDescription;
+    }
+
+    public void setJobDescription(String jobDescription) {
+        this.jobDescription = jobDescription;
+    }
+
     public Double getAtsScore() {
         return atsScore;
     }
@@ -70,7 +92,7 @@ public class ResumeAnalysis {
     }
 
     public String getMissingSkills() {
-    return missingSkills;
+        return missingSkills;
     }
 
     public void setMissingSkills(String missingSkills) {
