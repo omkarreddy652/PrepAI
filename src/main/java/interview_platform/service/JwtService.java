@@ -3,6 +3,9 @@ package interview_platform.service;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
@@ -12,38 +15,49 @@ import java.util.Date;
 @Service
 public class JwtService {
 
-    private static final String SECRET_KEY =
-            "InterviewPlatformSecretKey2026ForJWTAuthentication123456789";
+    private static final Logger log = LoggerFactory.getLogger(JwtService.class);
 
-    private static final long EXPIRATION_TIME =
-            1000 * 60 * 60; // 1 hour
+    private final SecretKey signingKey;
+    private final long expirationMs;
 
-    private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(
-                SECRET_KEY.getBytes(StandardCharsets.UTF_8)
-        );
+    public JwtService(
+            @Value("${jwt.secret:}") String configuredSecret,
+            @Value("${jwt.expiration-ms:86400000}") long expirationMs) {
+
+        if (configuredSecret != null && !configuredSecret.isBlank()) {
+            byte[] keyBytes = configuredSecret.getBytes(StandardCharsets.UTF_8);
+            if (keyBytes.length < 32) {
+                throw new IllegalStateException(
+                        "JWT_SECRET must be at least 32 bytes long for HMAC-SHA256.");
+            }
+            this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+        } else {
+            log.warn("JWT_SECRET is not configured; using an ephemeral generated HS256 key. "
+                    + "Tokens will be invalidated when the application restarts.");
+            this.signingKey = Jwts.SIG.HS256.key().build();
+        }
+
+        if (expirationMs <= 0) {
+            throw new IllegalStateException("jwt.expiration-ms must be greater than zero.");
+        }
+        this.expirationMs = expirationMs;
     }
 
     public String generateToken(String email) {
-
         Date now = new Date();
-
-        Date expiration = new Date(
-                now.getTime() + EXPIRATION_TIME
-        );
+        Date expiration = new Date(now.getTime() + expirationMs);
 
         return Jwts.builder()
                 .subject(email)
                 .issuedAt(now)
                 .expiration(expiration)
-                .signWith(getSigningKey())
+                .signWith(signingKey)
                 .compact();
     }
 
     public String extractEmail(String token) {
-
         Claims claims = Jwts.parser()
-                .verifyWith(getSigningKey())
+                .verifyWith(signingKey)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
@@ -52,10 +66,9 @@ public class JwtService {
     }
 
     public boolean isTokenValid(String token) {
-
         try {
             Jwts.parser()
-                    .verifyWith(getSigningKey())
+                    .verifyWith(signingKey)
                     .build()
                     .parseSignedClaims(token);
 

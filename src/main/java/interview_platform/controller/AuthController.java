@@ -116,4 +116,28 @@ public class AuthController {
             return role;
         }
     }
+
+    @PutMapping("/change-password")
+    public ResponseEntity<?> changePassword(
+            org.springframework.security.core.Authentication authentication,
+            @Valid @RequestBody interview_platform.dto.ChangePasswordRequest request) {
+
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication.getName() == null
+                || authentication.getName().isBlank()) {
+            throw new org.springframework.security.authentication.InsufficientAuthenticationException(
+                    "Authentication required");
+        }
+
+        userService.changePassword(
+                authentication.getName(),
+                request.getCurrentPassword(),
+                request.getNewPassword()
+        );
+
+        return ResponseEntity.ok(
+                java.util.Map.of("message", "Password updated successfully")
+        );
+    }
 }

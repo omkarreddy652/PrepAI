@@ -1,209 +1,439 @@
-
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft,
+  AlertCircle,
   ArrowRight,
   Bot,
   BriefcaseBusiness,
+  CalendarClock,
   CheckCircle2,
   Clock3,
-  Mic,
-  MicOff,
+  History,
+  ListChecks,
+  Loader2,
   Play,
-  RotateCcw,
+  RefreshCw,
   Sparkles,
   Star,
   Trophy,
   Video,
 } from "lucide-react";
 
+import { normalizeApiError } from "./api/client.js";
+import {
+  createMockInterviewSession,
+  getMockInterviewHistory,
+  getMockInterviewSessionDetails,
+} from "./api/mockInterviewApi.js";
+import ActiveInterviewSession from "./components/interview/ActiveInterviewSession.jsx";
+import InterviewResults from "./components/interview/InterviewResults.jsx";
 import "./MockInterview.css";
 
-const interviewQuestions = {
-  Technical: [
-    "Tell me about yourself and your technical background.",
-    "Explain the difference between an interface and an abstract class in Java.",
-    "What is the difference between SQL and NoSQL databases?",
-    "How would you approach debugging a performance issue in an application?",
-    "Describe a technical project you have worked on.",
-  ],
-  HR: [
-    "Tell me about yourself.",
-    "What are your greatest strengths?",
-    "Why do you want to join our company?",
-    "Describe a challenge you faced and how you handled it.",
-    "Where do you see yourself in five years?",
-  ],
-  Mixed: [
-    "Tell me about yourself and your technical background.",
-    "Explain object-oriented programming concepts.",
-    "Describe a challenging project you have completed.",
-    "How do you handle working under pressure?",
-    "Why should we hire you?",
-  ],
-};
+const ALLOWED_CATEGORIES = ["Technical", "HR", "Behavioral", "Mixed"];
+const ALLOWED_DIFFICULTIES = ["Easy", "Medium", "Hard"];
+const PRESET_ROLES = [
+  "Java Developer",
+  "Frontend Developer",
+  "Backend Developer",
+  "Full Stack Developer",
+  "Software Engineer",
+  "Data Analyst",
+];
+const DURATION_OPTIONS = [10, 15, 20, 30];
+const QUESTION_COUNT_OPTIONS = [1, 2, 3, 5, 7, 10];
+
+function formatDateTime(value) {
+  if (!value) {
+    return "—";
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return String(value);
+  }
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatStatusLabel(status) {
+  if (!status) {
+    return "Unknown";
+  }
+  if (status.toUpperCase() === "COMPLETED") {
+    return "Completed";
+  }
+  if (status.toUpperCase() === "IN_PROGRESS") {
+    return "In Progress";
+  }
+  return status;
+}
 
 function MockInterview() {
-  const [interviewType, setInterviewType] = useState("Technical");
-  const [jobRole, setJobRole] = useState("Java Developer");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sessionParam = searchParams.get("session");
+
+  // Setup state
+  const [interviewCategory, setInterviewCategory] = useState("Technical");
+  const [selectedRoleOption, setSelectedRoleOption] = useState("Java Developer");
+  const [customJobRole, setCustomJobRole] = useState("");
   const [difficulty, setDifficulty] = useState("Medium");
-  const [duration, setDuration] = useState("15 Minutes");
+  const [durationMinutes, setDurationMinutes] = useState(15);
+  const [questionCount, setQuestionCount] = useState(5);
 
-  const [started, setStarted] = useState(false);
-  const [completed, setCompleted] = useState(false);
-  const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [answer, setAnswer] = useState("");
-  const [answers, setAnswers] = useState([]);
-  const [isRecording, setIsRecording] = useState(false);
+  const [creatingSession, setCreatingSession] = useState(false);
+  const [setupError, setSetupError] = useState("");
 
-  const questions = interviewQuestions[interviewType];
+  // History state
+  const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState("");
 
-  const startInterview = () => {
-    setCurrentQuestion(0);
-    setAnswer("");
-    setAnswers([]);
-    setCompleted(false);
-    setIsRecording(false);
-    setStarted(true);
+  // Active / completed session state
+  const [activeSession, setActiveSession] = useState(null);
+  const [loadingSessionId, setLoadingSessionId] = useState(null);
+  const [detailError, setDetailError] = useState("");
+  const [restoringSession, setRestoringSession] = useState(
+    () => Boolean(sessionParam && /^\d+$/.test(sessionParam))
+  );
+  const loadedSessionIdRef = useRef(null);
+
+  const effectiveJobRole =
+    selectedRoleOption === "__custom__" ? customJobRole.trim() : selectedRoleOption;
+
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    setHistoryError("");
+    try {
+      const sessions = await getMockInterviewHistory();
+      setHistory(sessions);
+    } catch (error) {
+      const normalized = normalizeApiError(error);
+      setHistoryError(normalized.message);
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    getMockInterviewHistory()
+      .then((sessions) => {
+        if (active) {
+          setHistory(sessions);
+          setHistoryError("");
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          const normalized = normalizeApiError(error);
+          setHistoryError(normalized.message);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setHistoryLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Restore session from ?session=<id> on mount/reload or browser navigation
+  useEffect(() => {
+    if (!sessionParam) {
+      loadedSessionIdRef.current = null;
+      return undefined;
+    }
+
+    if (!/^\d+$/.test(sessionParam)) {
+      return undefined;
+    }
+
+    const targetSessionId = Number(sessionParam);
+    if (loadedSessionIdRef.current === targetSessionId) {
+      return undefined;
+    }
+
+    let active = true;
+
+    getMockInterviewSessionDetails(targetSessionId)
+      .then((details) => {
+        if (active) {
+          loadedSessionIdRef.current = details.sessionId;
+          setActiveSession(details);
+          setDetailError("");
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          loadedSessionIdRef.current = null;
+          const normalized = normalizeApiError(error);
+          setDetailError(normalized.message);
+          setSearchParams({}, { replace: true });
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setRestoringSession(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [sessionParam, setSearchParams]);
+
+  const stats = useMemo(() => {
+    const completedSessions = history.filter(
+      (s) => String(s.status || "").toUpperCase() === "COMPLETED"
+    );
+    const inProgressCount = history.filter(
+      (s) => String(s.status || "").toUpperCase() !== "COMPLETED"
+    ).length;
+
+    const scoredSessions = completedSessions.filter(
+      (s) => s.overallScore !== null && s.overallScore !== undefined && !Number.isNaN(Number(s.overallScore))
+    );
+
+    const avgScore =
+      scoredSessions.length > 0
+        ? (
+            scoredSessions.reduce((acc, s) => acc + Number(s.overallScore), 0) /
+            scoredSessions.length
+          ).toFixed(1)
+        : null;
+
+    const totalMinutes = history.reduce(
+      (acc, s) => acc + (typeof s.durationMinutes === "number" ? s.durationMinutes : 0),
+      0
+    );
+
+    return {
+      totalCount: history.length,
+      completedCount: completedSessions.length,
+      inProgressCount,
+      avgScore,
+      totalMinutes,
+    };
+  }, [history]);
+
+  const validateSetup = () => {
+    if (!ALLOWED_CATEGORIES.includes(interviewCategory)) {
+      return "Please select a valid interview category (Technical, HR, Behavioral, or Mixed).";
+    }
+    if (!effectiveJobRole) {
+      return "Please provide a target job role.";
+    }
+    if (effectiveJobRole.length > 150) {
+      return "Job role must not exceed 150 characters.";
+    }
+    if (!ALLOWED_DIFFICULTIES.includes(difficulty)) {
+      return "Please select a valid difficulty level (Easy, Medium, or Hard).";
+    }
+    const parsedDuration = Number(durationMinutes);
+    if (!Number.isInteger(parsedDuration) || parsedDuration < 5 || parsedDuration > 120) {
+      return "Duration must be between 5 and 120 minutes.";
+    }
+    const parsedCount = Number(questionCount);
+    if (!Number.isInteger(parsedCount) || parsedCount < 1 || parsedCount > 10) {
+      return "Number of questions must be between 1 and 10.";
+    }
+    return "";
   };
 
-  const saveAnswer = () => {
-    const updatedAnswers = [...answers];
-    updatedAnswers[currentQuestion] = answer.trim();
+  const handleCreateSession = async (event) => {
+    event.preventDefault();
+    if (creatingSession) {
+      return;
+    }
 
-    setAnswers(updatedAnswers);
-    setAnswer("");
+    const validationError = validateSetup();
+    if (validationError) {
+      setSetupError(validationError);
+      return;
+    }
 
-    if (currentQuestion < questions.length - 1) {
-      setCurrentQuestion((previous) => previous + 1);
-    } else {
-      setStarted(false);
-      setCompleted(true);
-      setIsRecording(false);
+    setSetupError("");
+    setDetailError("");
+    setCreatingSession(true);
+
+    try {
+      const created = await createMockInterviewSession({
+        interviewCategory,
+        jobRole: effectiveJobRole,
+        difficulty,
+        durationMinutes: Number(durationMinutes),
+        questionCount: Number(questionCount),
+      });
+
+      loadedSessionIdRef.current = created.sessionId;
+      setActiveSession(created);
+      setRestoringSession(false);
+      setSearchParams({ session: String(created.sessionId) });
+      setHistory((prev) => [
+        created,
+        ...prev.filter((item) => item.sessionId !== created.sessionId),
+      ]);
+    } catch (error) {
+      const normalized = normalizeApiError(error);
+      setSetupError(normalized.message);
+    } finally {
+      setCreatingSession(false);
     }
   };
 
-  const previousQuestion = () => {
-    if (currentQuestion > 0) {
-      setCurrentQuestion((previous) => previous - 1);
-      setAnswer(answers[currentQuestion - 1] || "");
+  const handleOpenSession = async (sessionId) => {
+    if (loadingSessionId !== null) {
+      return;
+    }
+    setDetailError("");
+    setLoadingSessionId(sessionId);
+
+    try {
+      const details = await getMockInterviewSessionDetails(sessionId);
+      loadedSessionIdRef.current = details.sessionId;
+      setActiveSession(details);
+      setRestoringSession(false);
+      setSearchParams({ session: String(details.sessionId) });
+    } catch (error) {
+      const normalized = normalizeApiError(error);
+      setDetailError(normalized.message);
+    } finally {
+      setLoadingSessionId(null);
     }
   };
 
-  const restartInterview = () => {
-    setStarted(false);
-    setCompleted(false);
-    setCurrentQuestion(0);
-    setAnswer("");
-    setAnswers([]);
-    setIsRecording(false);
+  const syncSessionIntoHistory = useCallback((updatedSession) => {
+    setHistory((prev) => {
+      const exists = prev.some((item) => item.sessionId === updatedSession.sessionId);
+      if (!exists) {
+        return [updatedSession, ...prev];
+      }
+      return prev.map((item) =>
+        item.sessionId === updatedSession.sessionId
+          ? { ...item, ...updatedSession }
+          : item
+      );
+    });
+  }, []);
+
+  const handleSessionUpdated = useCallback(
+    (updatedSession) => {
+      loadedSessionIdRef.current = updatedSession.sessionId;
+      setActiveSession(updatedSession);
+      syncSessionIntoHistory(updatedSession);
+    },
+    [syncSessionIntoHistory]
+  );
+
+  const handleSessionCompleted = useCallback(
+    (completedSession) => {
+      loadedSessionIdRef.current = completedSession.sessionId;
+      setActiveSession(completedSession);
+      syncSessionIntoHistory(completedSession);
+    },
+    [syncSessionIntoHistory]
+  );
+
+  const handleBackToHub = () => {
+    loadedSessionIdRef.current = null;
+    setActiveSession(null);
+    setRestoringSession(false);
+    setDetailError("");
+    setSearchParams({});
+    loadHistory();
   };
 
-  const answeredCount = answers.filter(
-    (item) => item && item.length > 0
-  ).length;
+  const visibleSession = sessionParam ? activeSession : null;
+  const isRestoringView =
+    !visibleSession &&
+    Boolean(sessionParam && /^\d+$/.test(sessionParam)) &&
+    restoringSession;
 
   return (
     <div className="mock-page">
-
-      {/* TOP HEADER */}
-
-      <header className="mock-topbar">
-        <div className="mock-breadcrumb">
-          <span>Pages</span>
-          <span>/</span>
-          <strong>AI Mock Interview</strong>
-        </div>
-
-        <div className="mock-top-actions">
-          <div className="mock-search">
-            <Sparkles size={15} />
-            <span>AI Interview Assistant</span>
-          </div>
-          <div className="mock-user-avatar">O</div>
-        </div>
-      </header>
-
       <main className="mock-content">
-
-        {!started && !completed && (
+        {isRestoringView ? (
+          <section className="mock-session-detail-card">
+            <div className="mock-empty-state">
+              <Loader2 size={26} className="mock-spin" />
+              <strong>Restoring interview session...</strong>
+              <p>Loading your saved questions and progress from the server.</p>
+            </div>
+          </section>
+        ) : !visibleSession ? (
           <>
             {/* PAGE HEADING */}
-
             <section className="mock-heading">
               <div>
-                <span className="mock-eyebrow">
-                  PRACTICE WITH AI
-                </span>
-
+                <span className="mock-eyebrow">PRACTICE WITH AI</span>
                 <h1>AI Mock Interview</h1>
-
                 <p>
-                  Build confidence and improve your interview
-                  skills with personalized AI-powered practice.
+                  Configure role-based mock interviews powered by Gemini AI and review your session history.
                 </p>
               </div>
 
               <div className="mock-heading-badge">
                 <Sparkles size={18} />
-                Smart Interview Practice
+                Gemini AI Interview Engine
               </div>
             </section>
 
-            {/* STATISTICS */}
-
+            {/* REAL SESSION STATISTICS */}
             <section className="mock-stats">
-
               <div className="mock-stat-card">
                 <div className="mock-stat-icon purple">
                   <Video size={20} />
                 </div>
-                <span>Interviews Completed</span>
-                <strong>08</strong>
-                <small>+2 this week</small>
+                <span>Completed Interviews</span>
+                <strong>{stats.completedCount}</strong>
+                <small>{stats.totalCount} total sessions</small>
               </div>
 
               <div className="mock-stat-card">
                 <div className="mock-stat-icon blue">
                   <Star size={20} />
                 </div>
-                <span>Average Performance</span>
-                <strong>82%</strong>
-                <small>+5% this month</small>
+                <span>Average Score</span>
+                <strong>{stats.avgScore !== null ? `${stats.avgScore}%` : "—"}</strong>
+                <small>
+                  {stats.avgScore !== null ? "Across completed sessions" : "Complete a session to score"}
+                </small>
               </div>
 
               <div className="mock-stat-card">
                 <div className="mock-stat-icon green">
                   <Clock3 size={20} />
                 </div>
-                <span>Practice Time</span>
-                <strong>4.5h</strong>
-                <small>This month</small>
+                <span>Planned Practice</span>
+                <strong>{stats.totalMinutes > 0 ? `${stats.totalMinutes}m` : "0m"}</strong>
+                <small>Across recorded sessions</small>
               </div>
 
               <div className="mock-stat-card">
                 <div className="mock-stat-icon orange">
                   <Trophy size={20} />
                 </div>
-                <span>Current Level</span>
-                <strong>Intermediate</strong>
-                <small>Keep improving</small>
+                <span>In-Progress Sessions</span>
+                <strong>{stats.inProgressCount}</strong>
+                <small>Available in history below</small>
               </div>
-
             </section>
 
-            {/* MAIN CONFIGURATION */}
-
+            {/* MAIN SETUP CONFIGURATION */}
             <section className="mock-setup-grid">
-
-              <div className="mock-setup-card">
-
+              <form className="mock-setup-card" onSubmit={handleCreateSession} noValidate>
                 <div className="mock-section-title">
                   <div>
                     <h2>Configure Your Interview</h2>
-                    <p>
-                      Customize your session before getting started.
-                    </p>
+                    <p>Customize your session parameters to generate tailored questions.</p>
                   </div>
 
                   <div className="setup-title-icon">
@@ -212,111 +442,175 @@ function MockInterview() {
                 </div>
 
                 <div className="mock-form-grid">
-
                   <div className="mock-field">
-                    <label>Interview Type</label>
-
+                    <label htmlFor="interviewCategory">Interview Category</label>
                     <select
-                      value={interviewType}
-                      onChange={(event) =>
-                        setInterviewType(event.target.value)
-                      }
+                      id="interviewCategory"
+                      value={interviewCategory}
+                      onChange={(event) => {
+                        setInterviewCategory(event.target.value);
+                        setSetupError("");
+                      }}
+                      disabled={creatingSession}
                     >
-                      <option value="Technical">Technical Interview</option>
-                      <option value="HR">HR Interview</option>
-                      <option value="Mixed">Mixed Interview</option>
+                      <option value="Technical">Technical</option>
+                      <option value="HR">HR</option>
+                      <option value="Behavioral">Behavioral</option>
+                      <option value="Mixed">Mixed</option>
                     </select>
                   </div>
 
                   <div className="mock-field">
-                    <label>Target Job Role</label>
-
+                    <label htmlFor="jobRole">Target Job Role</label>
                     <select
-                      value={jobRole}
-                      onChange={(event) =>
-                        setJobRole(event.target.value)
-                      }
+                      id="jobRole"
+                      value={selectedRoleOption}
+                      onChange={(event) => {
+                        setSelectedRoleOption(event.target.value);
+                        setSetupError("");
+                      }}
+                      disabled={creatingSession}
                     >
-                      <option>Java Developer</option>
-                      <option>Frontend Developer</option>
-                      <option>Backend Developer</option>
-                      <option>Full Stack Developer</option>
-                      <option>Software Engineer</option>
-                      <option>Data Analyst</option>
+                      {PRESET_ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {role}
+                        </option>
+                      ))}
+                      <option value="__custom__">Custom Role...</option>
                     </select>
                   </div>
 
-                  <div className="mock-field">
-                    <label>Difficulty Level</label>
+                  {selectedRoleOption === "__custom__" && (
+                    <div className="mock-field mock-field-full">
+                      <label htmlFor="customJobRole">Custom Job Role</label>
+                      <input
+                        id="customJobRole"
+                        type="text"
+                        maxLength={150}
+                        placeholder="e.g., Spring Boot Backend Engineer"
+                        value={customJobRole}
+                        onChange={(event) => {
+                          setCustomJobRole(event.target.value);
+                          setSetupError("");
+                        }}
+                        disabled={creatingSession}
+                      />
+                    </div>
+                  )}
 
+                  <div className="mock-field">
+                    <label htmlFor="difficulty">Difficulty Level</label>
                     <select
+                      id="difficulty"
                       value={difficulty}
-                      onChange={(event) =>
-                        setDifficulty(event.target.value)
-                      }
+                      onChange={(event) => {
+                        setDifficulty(event.target.value);
+                        setSetupError("");
+                      }}
+                      disabled={creatingSession}
                     >
-                      <option>Easy</option>
-                      <option>Medium</option>
-                      <option>Hard</option>
+                      {ALLOWED_DIFFICULTIES.map((level) => (
+                        <option key={level} value={level}>
+                          {level}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
                   <div className="mock-field">
-                    <label>Interview Duration</label>
-
+                    <label htmlFor="durationMinutes">Duration (Minutes)</label>
                     <select
-                      value={duration}
-                      onChange={(event) =>
-                        setDuration(event.target.value)
-                      }
+                      id="durationMinutes"
+                      value={durationMinutes}
+                      onChange={(event) => {
+                        setDurationMinutes(Number(event.target.value));
+                        setSetupError("");
+                      }}
+                      disabled={creatingSession}
                     >
-                      <option>10 Minutes</option>
-                      <option>15 Minutes</option>
-                      <option>20 Minutes</option>
-                      <option>30 Minutes</option>
+                      {DURATION_OPTIONS.map((mins) => (
+                        <option key={mins} value={mins}>
+                          {mins} Minutes
+                        </option>
+                      ))}
                     </select>
                   </div>
 
+                  <div className="mock-field">
+                    <label htmlFor="questionCount">Number of Questions</label>
+                    <select
+                      id="questionCount"
+                      value={questionCount}
+                      onChange={(event) => {
+                        setQuestionCount(Number(event.target.value));
+                        setSetupError("");
+                      }}
+                      disabled={creatingSession}
+                    >
+                      {QUESTION_COUNT_OPTIONS.map((count) => (
+                        <option key={count} value={count}>
+                          {count} {count === 1 ? "Question" : "Questions"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 <div className="mock-session-summary">
                   <div>
                     <span>Selected Interview</span>
-                    <strong>{interviewType} · {difficulty}</strong>
+                    <strong>
+                      {interviewCategory} · {difficulty}
+                    </strong>
                   </div>
 
                   <div>
-                    <span>Questions</span>
-                    <strong>{questions.length} Questions</strong>
+                    <span>Target Role</span>
+                    <strong>{effectiveJobRole || "Not specified"}</strong>
                   </div>
 
                   <div>
-                    <span>Duration</span>
-                    <strong>{duration}</strong>
+                    <span>Scope</span>
+                    <strong>
+                      {questionCount} {questionCount === 1 ? "Question" : "Questions"} · {durationMinutes}m
+                    </strong>
                   </div>
                 </div>
 
+                {setupError && (
+                  <div className="mock-alert mock-alert-error" role="alert">
+                    <AlertCircle size={16} />
+                    <span>{setupError}</span>
+                  </div>
+                )}
+
                 <button
+                  type="submit"
                   className="mock-start-button"
-                  onClick={startInterview}
+                  disabled={creatingSession}
                 >
-                  <Play size={17} />
-                  Start Mock Interview
-                  <ArrowRight size={17} />
+                  {creatingSession ? (
+                    <>
+                      <Loader2 size={17} className="mock-spin" />
+                      Generating Questions...
+                    </>
+                  ) : (
+                    <>
+                      <Play size={17} />
+                      Generate & Start Interview
+                      <ArrowRight size={17} />
+                    </>
+                  )}
                 </button>
 
                 <p className="mock-disclaimer">
                   <CheckCircle2 size={14} />
-                  Practice session with sample questions.
-                  AI evaluation will be connected later.
+                  Questions are generated dynamically on the server using Gemini AI.
                 </p>
-
-              </div>
+              </form>
 
               {/* RIGHT INFORMATION */}
-
               <aside className="mock-info-card">
-
                 <div className="mock-ai-avatar">
                   <Bot size={34} />
                   <span />
@@ -325,296 +619,176 @@ function MockInterview() {
                 <h2>Meet Your AI Interviewer</h2>
 
                 <p>
-                  Practice in a comfortable environment with
-                  structured interview questions designed to
-                  help you prepare for real opportunities.
+                  Practice with dynamic interview sessions tailored to your target role, category, and difficulty level.
                 </p>
 
                 <div className="mock-benefit">
                   <CheckCircle2 size={17} />
-                  Role-based questions
+                  Role-specific Gemini questions
                 </div>
 
                 <div className="mock-benefit">
                   <CheckCircle2 size={17} />
-                  Different difficulty levels
+                  Configurable question count (1–10)
                 </div>
 
                 <div className="mock-benefit">
                   <CheckCircle2 size={17} />
-                  Answer-by-answer practice
+                  Persisted session history & review
                 </div>
 
                 <div className="mock-info-note">
                   <Sparkles size={17} />
                   <span>
-                    Consistent practice is the key to interview success.
+                    Ideal answers remain hidden until questions are answered or the session is completed.
                   </span>
                 </div>
-
               </aside>
-
             </section>
 
-            {/* INTERVIEW TIPS */}
+            {/* INTERVIEW HISTORY */}
+            <section className="mock-history-card">
+              <div className="mock-history-header">
+                <div className="mock-history-title">
+                  <div className="setup-title-icon">
+                    <History size={20} />
+                  </div>
+                  <div>
+                    <h2>Interview History</h2>
+                    <p>Review your previous and in-progress mock interview sessions.</p>
+                  </div>
+                </div>
 
-            <section className="mock-tips-card">
-              <div className="mock-tips-icon">
-                <Sparkles size={20} />
+                <button
+                  type="button"
+                  className="mock-refresh-button"
+                  onClick={loadHistory}
+                  disabled={historyLoading}
+                >
+                  <RefreshCw size={15} className={historyLoading ? "mock-spin" : ""} />
+                  Refresh
+                </button>
               </div>
 
-              <div>
-                <strong>Before you begin</strong>
-                <p>
-                  Find a quiet place, review your projects,
-                  and answer each question clearly and confidently.
-                </p>
-              </div>
+              {detailError && (
+                <div className="mock-alert mock-alert-error" role="alert">
+                  <AlertCircle size={16} />
+                  <span>{detailError}</span>
+                </div>
+              )}
+
+              {historyLoading ? (
+                <div className="mock-empty-state">
+                  <Loader2 size={24} className="mock-spin" />
+                  <p>Loading your interview history...</p>
+                </div>
+              ) : historyError ? (
+                <div className="mock-alert mock-alert-error" role="alert">
+                  <AlertCircle size={16} />
+                  <span>{historyError}</span>
+                </div>
+              ) : history.length === 0 ? (
+                <div className="mock-empty-state">
+                  <ListChecks size={28} />
+                  <strong>No mock interviews yet</strong>
+                  <p>Configure and generate your first AI mock interview above to get started.</p>
+                </div>
+              ) : (
+                <div className="mock-history-list">
+                  {history.map((session) => {
+                    const isCompleted =
+                      String(session.status || "").toUpperCase() === "COMPLETED";
+                    const hasScore =
+                      session.overallScore !== null &&
+                      session.overallScore !== undefined;
+                    const isOpening = loadingSessionId === session.sessionId;
+
+                    return (
+                      <article key={session.sessionId} className="mock-history-item">
+                        <div className="mock-history-main">
+                          <div className="mock-history-top">
+                            <strong>{session.jobRole || "General Interview"}</strong>
+                            <span
+                              className={`mock-status-pill ${
+                                isCompleted ? "completed" : "in-progress"
+                              }`}
+                            >
+                              {formatStatusLabel(session.status)}
+                            </span>
+                          </div>
+
+                          <div className="mock-history-meta">
+                            <span>{session.interviewCategory || "General"}</span>
+                            <span>·</span>
+                            <span>{session.difficulty || "Standard"}</span>
+                            <span>·</span>
+                            <span>
+                              {session.completedQuestions ?? 0}/
+                              {session.totalQuestions ?? "—"} answered
+                            </span>
+                            {session.durationMinutes != null && (
+                              <>
+                                <span>·</span>
+                                <span>{session.durationMinutes} min</span>
+                              </>
+                            )}
+                          </div>
+
+                          <div className="mock-history-date">
+                            <CalendarClock size={13} />
+                            <span>Started: {formatDateTime(session.startedAt)}</span>
+                          </div>
+                        </div>
+
+                        <div className="mock-history-actions">
+                          <div className="mock-history-score">
+                            <span>Score</span>
+                            <strong>
+                              {hasScore ? `${Number(session.overallScore).toFixed(2)}%` : "—"}
+                            </strong>
+                          </div>
+
+                          <button
+                            type="button"
+                            className="mock-view-session-button"
+                            onClick={() => handleOpenSession(session.sessionId)}
+                            disabled={loadingSessionId !== null}
+                          >
+                            {isOpening ? (
+                              <>
+                                <Loader2 size={14} className="mock-spin" />
+                                Opening...
+                              </>
+                            ) : (
+                              <>
+                                {isCompleted ? "View Results" : "Resume Interview"}
+                                <ArrowRight size={14} />
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </section>
           </>
+        ) : String(visibleSession.status || "").toUpperCase() === "COMPLETED" ? (
+          <InterviewResults
+            session={visibleSession}
+            formatDateTime={formatDateTime}
+            onBackToHub={handleBackToHub}
+          />
+        ) : (
+          <ActiveInterviewSession
+            key={visibleSession.sessionId}
+            session={visibleSession}
+            onSessionUpdated={handleSessionUpdated}
+            onSessionCompleted={handleSessionCompleted}
+            onBackToHub={handleBackToHub}
+          />
         )}
-
-        {/* ACTIVE INTERVIEW */}
-
-        {started && (
-          <section className="mock-session">
-
-            <div className="mock-session-header">
-              <button
-                className="mock-back-button"
-                onClick={restartInterview}
-              >
-                <ArrowLeft size={17} />
-                Exit Interview
-              </button>
-
-              <span className="mock-live-label">
-                <span />
-                INTERVIEW IN PROGRESS
-              </span>
-
-              <span className="mock-question-count">
-                Question {currentQuestion + 1} of {questions.length}
-              </span>
-            </div>
-
-            <div className="mock-progress-track">
-              <div
-                style={{
-                  width: `${((currentQuestion + 1) / questions.length) * 100}%`,
-                }}
-              />
-            </div>
-
-            <div className="mock-session-body">
-
-              <div className="mock-interviewer-panel">
-
-                <div className="mock-large-ai-avatar">
-                  <Bot size={55} />
-                </div>
-
-                <h2>AI Interviewer</h2>
-                <p>Virtual Interview Assistant</p>
-
-                <div className="mock-interviewer-status">
-                  <span />
-                  Ready to listen
-                </div>
-
-                <div className="mock-interview-details">
-                  <div>
-                    <span>Role</span>
-                    <strong>{jobRole}</strong>
-                  </div>
-                  <div>
-                    <span>Type</span>
-                    <strong>{interviewType}</strong>
-                  </div>
-                  <div>
-                    <span>Difficulty</span>
-                    <strong>{difficulty}</strong>
-                  </div>
-                </div>
-
-              </div>
-
-              <div className="mock-question-panel">
-
-                <span className="mock-eyebrow">
-                  CURRENT QUESTION
-                </span>
-
-                <h2>{questions[currentQuestion]}</h2>
-
-                <p className="mock-question-help">
-                  Take a moment to think about your answer.
-                  Provide clear explanations and relevant examples.
-                </p>
-
-                <label className="mock-answer-label">
-                  Your Answer
-                </label>
-
-                <textarea
-                  value={answer}
-                  onChange={(event) => setAnswer(event.target.value)}
-                  placeholder="Type your answer here..."
-                  rows={8}
-                />
-
-                <div className="mock-answer-tools">
-
-                  <span>
-                    {answer.trim().length} characters
-                  </span>
-
-                  <button
-                    className={
-                      isRecording
-                        ? "mock-record-button recording"
-                        : "mock-record-button"
-                    }
-                    onClick={() => setIsRecording(!isRecording)}
-                    type="button"
-                  >
-                    {isRecording ? (
-                      <>
-                        <MicOff size={16} />
-                        Stop Recording
-                      </>
-                    ) : (
-                      <>
-                        <Mic size={16} />
-                        Voice Input
-                      </>
-                    )}
-                  </button>
-
-                </div>
-
-                {isRecording && (
-                  <div className="mock-recording-message">
-                    Voice recording is a visual demo only.
-                    Microphone processing is not connected yet.
-                  </div>
-                )}
-
-                <div className="mock-question-actions">
-
-                  <button
-                    className="mock-previous-button"
-                    onClick={previousQuestion}
-                    disabled={currentQuestion === 0}
-                  >
-                    <ArrowLeft size={16} />
-                    Previous
-                  </button>
-
-                  <button
-                    className="mock-next-button"
-                    onClick={saveAnswer}
-                    disabled={!answer.trim()}
-                  >
-                    {currentQuestion === questions.length - 1
-                      ? "Finish Interview"
-                      : "Next Question"}
-
-                    {currentQuestion === questions.length - 1
-                      ? <CheckCircle2 size={17} />
-                      : <ArrowRight size={17} />}
-                  </button>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </section>
-        )}
-
-        {/* COMPLETION REPORT */}
-
-        {completed && (
-          <section className="mock-result">
-
-            <div className="mock-result-icon">
-              <Trophy size={38} />
-            </div>
-
-            <span className="mock-eyebrow">
-              SESSION COMPLETED
-            </span>
-
-            <h1>Great job! Interview completed.</h1>
-
-            <p>
-              You have completed your {interviewType.toLowerCase()}
-              {" "}practice session for {jobRole}.
-            </p>
-
-            <div className="mock-result-grid">
-
-              <div>
-                <CheckCircle2 size={22} />
-                <strong>{answeredCount}/{questions.length}</strong>
-                <span>Questions Answered</span>
-              </div>
-
-              <div>
-                <Clock3 size={22} />
-                <strong>{duration}</strong>
-                <span>Selected Duration</span>
-              </div>
-
-              <div>
-                <Star size={22} />
-                <strong>Pending</strong>
-                <span>AI Performance Score</span>
-              </div>
-
-            </div>
-
-            <div className="mock-result-note">
-              <Sparkles size={20} />
-              <div>
-                <strong>Your practice session is saved locally.</strong>
-                <p>
-                  Automated scoring, detailed feedback, and
-                  interview history will be available after backend
-                  integration.
-                </p>
-              </div>
-            </div>
-
-            <div className="mock-result-answers">
-              <h2>Your Answers</h2>
-
-              {questions.map((question, index) => (
-                <div className="mock-result-answer" key={index}>
-                  <strong>
-                    {index + 1}. {question}
-                  </strong>
-
-                  <p>
-                    {answers[index] || "No answer submitted."}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <button
-              className="mock-start-button mock-restart-button"
-              onClick={restartInterview}
-            >
-              <RotateCcw size={17} />
-              Start Another Interview
-            </button>
-
-          </section>
-        )}
-
       </main>
     </div>
   );

@@ -1,304 +1,484 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  AlertCircle,
+  ArrowUpRight,
+  Brain,
+  ChevronDown,
+  Clock,
+  Code2,
+  FileText,
+  Flame,
+  Info,
+  Loader2,
+  Mic,
+  RefreshCw,
+  Target,
+  Trophy,
+} from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import {
-  LayoutDashboard,
-  FileText,
-  Code2,
-  Brain,
-  Mic,
-  ChartNoAxesCombined,
-  Settings,
-  Bell,
-  Search,
-  Menu,
-  Flame,
-  Trophy,
-  Target,
-  ArrowUpRight,
-  Clock,
-  ChevronDown,
-} from "lucide-react";
-
+  DEFAULT_ANALYTICS_PERIOD,
+  getAnalyticsOverview,
+  normalizeApiError,
+} from "./api/analyticsApi.js";
+import { useAuth } from "./context/authContext.js";
+import {
+  ANALYTICS_PERIOD_OPTIONS,
+  buildActivityTrendSeries,
+  buildCodingBreakdownSeries,
+  buildModuleComparisonSeries,
+  extractOverallScoreSummary,
+  formatActivityStatus,
+  formatActivityTimestamp,
+  formatModuleLabel,
+  formatOutOf100,
+  formatPeriodLabel,
+  formatPercentage,
+} from "./utils/analytics.js";
+import {
+  buildDashboardStatCards,
+  getModuleDetailSubtitle,
+  hasDashboardActivity,
+} from "./utils/dashboard.js";
 import "./App.css";
 
-const menuItems = [
-  { label: "Dashboard", icon: LayoutDashboard },
-  { label: "Resume & ATS", icon: FileText },
-  { label: "Coding Practice", icon: Code2 },
-  { label: "Aptitude Tests", icon: Brain },
-  { label: "AI Mock Interview", icon: Mic },
-  { label: "Performance", icon: ChartNoAxesCombined },
-];
+const STAT_ICONS = {
+  overall: Target,
+  coding: Code2,
+  streak: Flame,
+  aptitude: Trophy,
+};
 
-const stats = [
-  {
-    label: "Overall Performance",
-    value: "78.5",
-    suffix: "/100",
-    change: "+12.5%",
-    icon: Target,
-    color: "purple",
-  },
-  {
-    label: "Coding Problems",
-    value: "24",
-    suffix: " solved",
-    change: "+8.2%",
-    icon: Code2,
-    color: "blue",
-  },
-  {
-    label: "Practice Streak",
-    value: "7",
-    suffix: " days",
-    change: "Active",
-    icon: Flame,
-    color: "orange",
-  },
-  {
-    label: "Tests Completed",
-    value: "12",
-    suffix: " tests",
-    change: "+5.4%",
-    icon: Trophy,
-    color: "green",
-  },
-];
+const MODULE_COLORS = {
+  resume: "purple",
+  coding: "blue",
+  aptitude: "green",
+  mockInterview: "orange",
+};
 
-const activities = [
-  {
-    title: "Resume Analysis",
-    description: "ATS compatibility analysis",
-    time: "Today, 10:30 AM",
-    result: "86%",
-    icon: FileText,
-    color: "purple",
-  },
-  {
-    title: "Aptitude Assessment",
-    description: "Quantitative aptitude test",
-    time: "Yesterday",
-    result: "90%",
-    icon: Brain,
-    color: "blue",
-  },
-  {
-    title: "Coding Practice",
-    description: "Sum of Two Numbers",
-    time: "Yesterday",
-    result: "Completed",
-    icon: Code2,
-    color: "green",
-  },
-];
+function getActivityMeta(moduleName) {
+  switch (moduleName) {
+    case "CODING":
+      return { icon: Code2, color: "green" };
+    case "APTITUDE":
+      return { icon: Brain, color: "blue" };
+    case "MOCK_INTERVIEW":
+      return { icon: Mic, color: "orange" };
+    case "RESUME_UPLOAD":
+    case "RESUME_ANALYSIS":
+    default:
+      return { icon: FileText, color: "purple" };
+  }
+}
 
-function App() {
+function getRecommendationMeta(moduleName) {
+  switch (moduleName) {
+    case "CODING":
+      return { icon: Code2, color: "purple" };
+    case "MOCK_INTERVIEW":
+      return { icon: Mic, color: "blue" };
+    case "APTITUDE":
+      return { icon: Brain, color: "orange" };
+    case "RESUME":
+    default:
+      return { icon: FileText, color: "green" };
+  }
+}
+
+function DashboardActivityTooltip({ active, payload }) {
+  if (!active || !payload || payload.length === 0) {
+    return null;
+  }
+  const point = payload[0]?.payload;
+  if (!point) {
+    return null;
+  }
+
   return (
-    <div className="app-layout">
+    <div className="dashboard-chart-tooltip">
+      <strong>{point.label}</strong>
+      <span>Activities: {point.activityCount}</span>
+      <span>Coding submissions: {point.codingSubmissions}</span>
+      <span>Aptitude tests: {point.aptitudeTests}</span>
+      <span>Mock interviews: {point.mockInterviews}</span>
+      <span>Resume events: {point.resumeEvents}</span>
+      <span>Daily avg score: {formatOutOf100(point.averageScore)}</span>
+    </div>
+  );
+}
 
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-logo">P</div>
-          <div>
-            <h2>PrepAI</h2>
-            <span>Interview Preparation</span>
-          </div>
+function DashboardWorkspace({ user }) {
+  const navigate = useNavigate();
+  const [period, setPeriod] = useState(DEFAULT_ANALYTICS_PERIOD);
+  const [overview, setOverview] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const requestIdRef = useRef(0);
+  const isMountedRef = useRef(true);
+  const firstName = user?.name?.trim()?.split(/\s+/)[0] || "Student";
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+
+    getAnalyticsOverview(DEFAULT_ANALYTICS_PERIOD)
+      .then((data) => {
+        if (!isMountedRef.current || requestIdRef.current !== requestId) {
+          return;
+        }
+        setOverview(data);
+        setError("");
+      })
+      .catch((err) => {
+        if (!isMountedRef.current || requestIdRef.current !== requestId) {
+          return;
+        }
+        setError(normalizeApiError(err).message);
+      })
+      .finally(() => {
+        if (isMountedRef.current && requestIdRef.current === requestId) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const fetchOverviewForPeriod = useCallback((targetPeriod) => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    setLoading(true);
+    setError("");
+
+    getAnalyticsOverview(targetPeriod)
+      .then((data) => {
+        if (!isMountedRef.current || requestIdRef.current !== requestId) {
+          return;
+        }
+        setOverview(data);
+        setError("");
+      })
+      .catch((err) => {
+        if (!isMountedRef.current || requestIdRef.current !== requestId) {
+          return;
+        }
+        setError(normalizeApiError(err).message);
+      })
+      .finally(() => {
+        if (isMountedRef.current && requestIdRef.current === requestId) {
+          setLoading(false);
+        }
+      });
+  }, []);
+
+  const handlePeriodChange = useCallback(
+    (nextPeriod) => {
+      setPeriod(nextPeriod);
+      fetchOverviewForPeriod(nextPeriod);
+    },
+    [fetchOverviewForPeriod]
+  );
+
+  const retryFetch = useCallback(() => {
+    fetchOverviewForPeriod(period);
+  }, [fetchOverviewForPeriod, period]);
+
+  const periodAlignedOverview =
+    overview && overview.period === period ? overview : null;
+  const activeOverview = periodAlignedOverview || (!error ? overview : null);
+
+  const statCards = useMemo(
+    () => buildDashboardStatCards(activeOverview, period),
+    [activeOverview, period]
+  );
+
+  const overallSummary = useMemo(
+    () => extractOverallScoreSummary(activeOverview),
+    [activeOverview]
+  );
+
+  const trendSeries = useMemo(
+    () => buildActivityTrendSeries(periodAlignedOverview?.trends),
+    [periodAlignedOverview]
+  );
+
+  const moduleSeries = useMemo(
+    () => buildModuleComparisonSeries(activeOverview?.moduleProgress),
+    [activeOverview]
+  );
+
+  const codingDifficultySeries = useMemo(
+    () => buildCodingBreakdownSeries(activeOverview?.codingByDifficulty),
+    [activeOverview]
+  );
+
+  const codingCategorySeries = useMemo(
+    () => buildCodingBreakdownSeries(activeOverview?.codingByCategory),
+    [activeOverview]
+  );
+
+  const recentActivity = useMemo(
+    () =>
+      Array.isArray(activeOverview?.recentActivity)
+        ? activeOverview.recentActivity
+        : [],
+    [activeOverview]
+  );
+
+  const recommendations = useMemo(
+    () =>
+      Array.isArray(activeOverview?.recommendations)
+        ? activeOverview.recommendations
+        : [],
+    [activeOverview]
+  );
+
+  const hasAnyActivity = useMemo(
+    () => hasDashboardActivity(activeOverview),
+    [activeOverview]
+  );
+
+  const periodActivityTotal = useMemo(
+    () => trendSeries.reduce((sum, item) => sum + item.activityCount, 0),
+    [trendSeries]
+  );
+
+  const resumeSummary = activeOverview?.resume || {};
+  const mockSummary = activeOverview?.mockInterview || {};
+
+  return (
+    <main className="dashboard-content">
+      <div className="welcome-section">
+        <div>
+          <span className="eyebrow">STUDENT OVERVIEW</span>
+          <h1>Welcome back, {firstName}!</h1>
+          <p>
+            Cumulative progress across your PrepAI modules. The selected period (
+            <strong>{formatPeriodLabel(period)}</strong>) filters trend buckets and active
+            days.
+          </p>
         </div>
 
-        <p className="menu-heading">MAIN MENU</p>
-
-        <nav className="sidebar-nav">
-          {menuItems.map((item, index) => {
-            const Icon = item.icon;
-
-            return (
-              <a
-                href="#"
-                key={item.label}
-                className={`nav-link ${index === 0 ? "active" : ""}`}
-                onClick={(event) => event.preventDefault()}
-              >
-                <Icon size={19} />
-                <span>{item.label}</span>
-              </a>
-            );
-          })}
-        </nav>
-
-        <p className="menu-heading preferences-heading">PREFERENCES</p>
-
-        <a
-          href="#"
-          className="nav-link"
-          onClick={(event) => event.preventDefault()}
-        >
-          <Settings size={19} />
-          <span>Settings</span>
-        </a>
-
-        <div className="sidebar-bottom">
-          <div className="sidebar-tip">
-            <div className="tip-icon">
-              <Trophy size={21} />
-            </div>
-            <h3>Your next opportunity awaits!</h3>
-            <p>Keep practicing and get ready for your dream job.</p>
+        <div className="dashboard-header-controls">
+          <div className="date-filter dashboard-period-control">
+            <Clock size={16} />
+            <select
+              value={period}
+              aria-label="Select analytics period"
+              onChange={(event) => handlePeriodChange(event.target.value)}
+            >
+              {ANALYTICS_PERIOD_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={15} />
           </div>
 
-          <div className="student-profile">
-            <div className="student-avatar">O</div>
-            <div>
-              <strong>Student Account</strong>
-              <span>Final Year Student</span>
-            </div>
-            <ChevronDown size={17} />
-          </div>
+          <button
+            type="button"
+            className="small-filter dashboard-refresh-btn"
+            onClick={retryFetch}
+            disabled={loading}
+            aria-label="Refresh dashboard analytics"
+            title="Refresh analytics"
+          >
+            <RefreshCw size={14} className={loading ? "dashboard-spin" : ""} />
+          </button>
         </div>
-      </aside>
+      </div>
 
-      <main className="main-area">
-
-        <header className="topbar">
-          <div className="mobile-menu">
-            <Menu size={22} />
-            <strong>PrepAI</strong>
+      {error && (
+        <div className="dashboard-alert dashboard-alert-error" role="alert">
+          <AlertCircle size={17} />
+          <div className="dashboard-alert-text">
+            <strong>Failed to load analytics overview</strong>
+            <p>{error}</p>
           </div>
+          <button type="button" className="dashboard-retry-btn" onClick={retryFetch}>
+            Retry
+          </button>
+        </div>
+      )}
 
-          <div className="breadcrumb">
-            Pages <span>/</span> <strong>Dashboard</strong>
-          </div>
-
-          <div className="topbar-right">
-            <div className="search-field">
-              <Search size={17} />
-              <input placeholder="Search anything..." />
-            </div>
-
-            <button className="notification-btn" aria-label="Notifications">
-              <Bell size={19} />
-              <span />
-            </button>
-
-            <div className="top-avatar">O</div>
-          </div>
-        </header>
-
-        <section className="dashboard-content">
-
-          <div className="welcome-section">
-            <div>
-              <span className="eyebrow">STUDENT OVERVIEW</span>
-              <h1>Welcome back, Omkar! 👋</h1>
-              <p>
-                Your journey towards your dream career starts with preparation.
-                Let's make today productive.
-              </p>
-            </div>
-
-            <button className="date-filter">
-              <Clock size={16} />
-              This Week
-              <ChevronDown size={15} />
-            </button>
-          </div>
-
+      {loading && !activeOverview ? (
+        <div className="dashboard-loading-box" role="status">
+          <Loader2 size={22} className="dashboard-spin" />
+          <span>Loading your preparation analytics...</span>
+        </div>
+      ) : error && !activeOverview ? (
+        <div className="dashboard-empty-box" role="region" aria-label="Analytics unavailable">
+          <p>Analytics could not be loaded right now. Use Retry above to try again.</p>
+        </div>
+      ) : (
+        <>
           <div className="stats-grid">
-            {stats.map((stat) => {
-              const Icon = stat.icon;
-
+            {statCards.map((stat) => {
+              const Icon = STAT_ICONS[stat.key] || Target;
               return (
-                <div className="stat-card" key={stat.label}>
+                <button
+                  type="button"
+                  className="stat-card stat-card-button"
+                  key={stat.key}
+                  onClick={() => navigate(stat.route)}
+                >
                   <div className="stat-card-top">
                     <div className={`stat-icon ${stat.color}`}>
                       <Icon size={21} />
                     </div>
-                    <span className="stat-change">{stat.change}</span>
+                    <span
+                      className={`stat-change ${
+                        stat.badgeTone === "neutral" ? "neutral" : ""
+                      }`}
+                    >
+                      {stat.badge}
+                    </span>
                   </div>
 
                   <p>{stat.label}</p>
 
                   <h2>
                     {stat.value}
-                    <span>{stat.suffix}</span>
+                    {stat.suffix ? <span>{stat.suffix}</span> : null}
                   </h2>
 
                   <div className="stat-footer">
-                    <span>Preparation overview</span>
+                    <span>{stat.footer}</span>
                     <ArrowUpRight size={15} />
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
 
-          <div className="dashboard-grid">
+          <div className="dashboard-secondary-strip">
+            <div className="dashboard-mini-pill">
+              <Mic size={15} />
+              <span>
+                Mock Interviews:{" "}
+                <strong>
+                  {mockSummary.completedSessions ?? 0} completed
+                </strong>{" "}
+                · Avg {formatOutOf100(mockSummary.averageScore)}
+              </span>
+            </div>
+            <div className="dashboard-mini-pill">
+              <FileText size={15} />
+              <span>
+                Resume & ATS:{" "}
+                <strong>
+                  Latest {formatOutOf100(resumeSummary.latestAtsScore)}
+                </strong>{" "}
+                · {resumeSummary.totalAnalyses ?? 0}{" "}
+                {resumeSummary.totalAnalyses === 1 ? "analysis" : "analyses"} across{" "}
+                {resumeSummary.totalResumes ?? 0}{" "}
+                {resumeSummary.totalResumes === 1 ? "PDF" : "PDFs"}
+              </span>
+            </div>
+          </div>
 
+          <div className="dashboard-grid">
             <section className="content-card performance-card">
               <div className="card-heading">
                 <div>
-                  <h3>Performance Overview</h3>
-                  <p>Monitor your preparation journey</p>
+                  <h3>Activity Trend ({formatPeriodLabel(period)})</h3>
+                  <p>
+                    Daily completed activities across coding, aptitude, mock interviews,
+                    and resume events
+                  </p>
                 </div>
 
-                <button className="small-filter">
-                  Weekly <ChevronDown size={14} />
-                </button>
+                <span className="small-filter dashboard-period-badge">
+                  {loading ? "Updating..." : `${periodActivityTotal} events`}
+                </span>
               </div>
 
-              <div className="chart-placeholder">
-                <div className="chart-y-labels">
-                  <span>100</span>
-                  <span>75</span>
-                  <span>50</span>
-                  <span>25</span>
-                  <span>0</span>
+              {loading && !periodAlignedOverview ? (
+                <div className="dashboard-chart-empty" role="status">
+                  <Loader2 size={18} className="dashboard-spin" />
+                  <span>Loading {formatPeriodLabel(period)} trend buckets...</span>
                 </div>
-
-                <div className="chart-area">
-                  <div className="chart-grid-lines">
-                    <span /><span /><span /><span /><span />
-                  </div>
-
-                  <svg
-                    viewBox="0 0 600 210"
-                    preserveAspectRatio="none"
-                    className="performance-svg"
-                  >
-                    <defs>
-                      <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#7961e9" stopOpacity=".25" />
-                        <stop offset="100%" stopColor="#7961e9" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-
-                    <path
-                      d="M0 165 C65 145 75 125 120 140 S200 95 240 110 S310 65 360 95 S430 35 480 55 S550 20 600 25 L600 210 L0 210 Z"
-                      fill="url(#chartFill)"
-                    />
-
-                    <path
-                      d="M0 165 C65 145 75 125 120 140 S200 95 240 110 S310 65 360 95 S430 35 480 55 S550 20 600 25"
-                      fill="none"
-                      stroke="#7961e9"
-                      strokeWidth="3"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </svg>
-
-                  <div className="chart-days">
-                    <span>Mon</span>
-                    <span>Tue</span>
-                    <span>Wed</span>
-                    <span>Thu</span>
-                    <span>Fri</span>
-                    <span>Sat</span>
-                    <span>Sun</span>
-                  </div>
+              ) : !hasAnyActivity ? (
+                <div className="dashboard-chart-empty">
+                  <p>
+                    No activity recorded yet. Complete a coding problem, aptitude test,
+                    mock interview, or resume check to see your activity trend.
+                  </p>
                 </div>
-              </div>
+              ) : trendSeries.length === 0 ? (
+                <div className="dashboard-chart-empty">
+                  <p>No activity buckets available for this period.</p>
+                </div>
+              ) : (
+                <div
+                  className="dashboard-chart-wrap"
+                  role="img"
+                  aria-label={`Activity trend chart for ${formatPeriodLabel(period)} showing ${periodActivityTotal} total events`}
+                >
+                  <ResponsiveContainer width="100%" height={220} minWidth={0}>
+                    <AreaChart
+                      data={trendSeries}
+                      margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                    >
+                      <defs>
+                        <linearGradient id="dashboardActivityFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#7961e9" stopOpacity={0.28} />
+                          <stop offset="100%" stopColor="#7961e9" stopOpacity={0.02} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--prepai-chart-grid)" />
+                      <XAxis
+                        dataKey="label"
+                        axisLine={false}
+                        tickLine={false}
+                        minTickGap={22}
+                        interval="preserveStartEnd"
+                        tick={{ fill: "var(--prepai-chart-tick)", fontSize: 10 }}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fill: "var(--prepai-chart-tick)", fontSize: 10 }}
+                      />
+                      <Tooltip content={<DashboardActivityTooltip />} />
+                      <Area
+                        type="monotone"
+                        dataKey="activityCount"
+                        stroke="#7961e9"
+                        strokeWidth={2.5}
+                        fill="url(#dashboardActivityFill)"
+                        activeDot={{ r: 5 }}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
 
               <div className="chart-legend">
-                <span><i /> Performance score</span>
-                <strong>Weekly progress</strong>
+                <span>
+                  <i /> Completed events per day ({formatPeriodLabel(period)})
+                </span>
+                <strong>
+                  {periodAlignedOverview
+                    ? `${periodAlignedOverview.periodStartDate} to ${periodAlignedOverview.periodEndDate}`
+                    : "Period window"}
+                </strong>
               </div>
             </section>
 
@@ -306,126 +486,227 @@ function App() {
               <div className="card-heading">
                 <div>
                   <h3>Preparation Progress</h3>
-                  <p>Module-wise overview</p>
+                  <p>Cumulative module-wise metrics</p>
                 </div>
               </div>
 
-              {[
-                { label: "Resume & ATS", value: 85, color: "purple" },
-                { label: "Coding Practice", value: 65, color: "blue" },
-                { label: "Aptitude Tests", value: 72, color: "green" },
-                { label: "Mock Interviews", value: 40, color: "orange" },
-              ].map((item) => (
-                <div className="progress-item" key={item.label}>
-                  <div className="progress-label">
-                    <strong>{item.label}</strong>
-                    <span>{item.value}%</span>
-                  </div>
+              {moduleSeries.length === 0 ? (
+                <p className="dashboard-muted-text">
+                  Module progress data is not available yet.
+                </p>
+              ) : (
+                moduleSeries.map((item) => {
+                  const color = MODULE_COLORS[item.moduleKey] || "purple";
+                  return (
+                    <div className="progress-item" key={item.moduleKey || item.label}>
+                      <div className="progress-label">
+                        <strong>{item.label}</strong>
+                        <span>{item.hasScore ? formatPercentage(item.score) : "—"}</span>
+                      </div>
 
-                  <div className="progress-track">
-                    <div
-                      className={`progress-fill ${item.color}`}
-                      style={{ width: `${item.value}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+                      <div className="progress-track">
+                        <div
+                          className={`progress-fill ${color}`}
+                          style={{ width: `${item.hasScore ? item.score : 0}%` }}
+                        />
+                      </div>
 
-              <button className="view-progress">
+                      <small className="dashboard-progress-detail">
+                        {getModuleDetailSubtitle(item.moduleKey, activeOverview)}
+                      </small>
+                    </div>
+                  );
+                })
+              )}
+
+              <button
+                type="button"
+                className="view-progress"
+                onClick={() => navigate("/performance")}
+              >
                 View detailed progress <ArrowUpRight size={15} />
               </button>
             </section>
-
           </div>
 
-          <div className="bottom-grid">
+          {Number(activeOverview?.coding?.totalSubmissions ?? 0) > 0 &&
+            (codingDifficultySeries.length > 0 || codingCategorySeries.length > 0) && (
+            <section
+              className="content-card dashboard-breakdown-card"
+              aria-label="Coding practice breakdown"
+            >
+              <div className="card-heading">
+                <div>
+                  <h3>Coding Problem Breakdown</h3>
+                  <p>Distinct attempted and solved problems across the coding catalog</p>
+                </div>
+                <button
+                  type="button"
+                  className="view-all"
+                  onClick={() => navigate("/coding")}
+                >
+                  Open Coding Practice
+                </button>
+              </div>
 
+              <div className="dashboard-breakdown-grid">
+                <div>
+                  <h4 className="dashboard-subheading">By Difficulty</h4>
+                  <div className="dashboard-chip-list">
+                    {codingDifficultySeries.map((row) => (
+                      <div className="dashboard-breakdown-row" key={row.label}>
+                        <span>{row.label}</span>
+                        <strong>
+                          {row.solvedQuestions}/{row.totalAvailable} solved
+                        </strong>
+                        <small>{row.attemptedQuestions} attempted</small>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="dashboard-subheading">By Topic</h4>
+                  <div className="dashboard-chip-list">
+                    {codingCategorySeries.map((row) => (
+                      <div className="dashboard-breakdown-row" key={row.label}>
+                        <span>{row.label}</span>
+                        <strong>
+                          {row.solvedQuestions}/{row.totalAvailable} solved
+                        </strong>
+                        <small>{row.attemptedQuestions} attempted</small>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+
+          <div className="bottom-grid">
             <section className="content-card activity-card">
               <div className="card-heading">
                 <div>
                   <h3>Recent Activity</h3>
-                  <p>Your latest learning activities</p>
+                  <p>Your latest recorded PrepAI events (newest first)</p>
                 </div>
 
-                <button className="view-all">View All</button>
+                <button
+                  type="button"
+                  className="view-all"
+                  onClick={() => navigate("/performance")}
+                >
+                  View All
+                </button>
               </div>
 
-              {activities.map((activity) => {
-                const Icon = activity.icon;
+              {recentActivity.length === 0 ? (
+                <div className="dashboard-inline-empty">
+                  <p>
+                    No activity recorded yet. Start with a coding problem, aptitude test,
+                    mock interview, or PDF resume upload.
+                  </p>
+                </div>
+              ) : (
+                recentActivity.slice(0, 8).map((activity, index) => {
+                  const meta = getActivityMeta(activity.module);
+                  const Icon = meta.icon;
 
-                return (
-                  <div className="activity-item" key={activity.title}>
-                    <div className={`activity-icon ${activity.color}`}>
-                      <Icon size={19} />
-                    </div>
+                  return (
+                    <button
+                      type="button"
+                      className="activity-item activity-item-button"
+                      key={`${activity.module}-${activity.timestamp}-${index}`}
+                      onClick={() => navigate(activity.route || "/dashboard")}
+                    >
+                      <div className={`activity-icon ${meta.color}`}>
+                        <Icon size={19} />
+                      </div>
 
-                    <div className="activity-details">
-                      <strong>{activity.title}</strong>
-                      <span>{activity.description}</span>
-                      <small>{activity.time}</small>
-                    </div>
+                      <div className="activity-details">
+                        <strong>{activity.title}</strong>
+                        <span>
+                          {formatModuleLabel(activity.module)} · {activity.subtitle}
+                        </span>
+                        <small>{formatActivityTimestamp(activity.timestamp)}</small>
+                      </div>
 
-                    <strong className="activity-result">
-                      {activity.result}
-                    </strong>
-                  </div>
-                );
-              })}
+                      <strong className="activity-result">
+                        {formatActivityStatus(activity.statusOrScore)}
+                      </strong>
+                    </button>
+                  );
+                })
+              )}
             </section>
 
             <section className="content-card recommendation-card">
               <div className="card-heading">
                 <div>
                   <h3>Recommended for You</h3>
-                  <p>Suggested preparation activities</p>
+                  <p>
+                    {hasAnyActivity
+                      ? "Next steps based on your recorded PrepAI gaps"
+                      : "Start your preparation across PrepAI modules"}
+                  </p>
                 </div>
               </div>
 
-              <div className="recommendation">
-                <div className="recommendation-icon purple">
-                  <Code2 size={20} />
+              {recommendations.length === 0 ? (
+                <div className="dashboard-inline-empty">
+                  <p>
+                    You have active progress across every PrepAI module. Keep practicing
+                    to maintain your streak!
+                  </p>
                 </div>
-                <div>
-                  <strong>Practice Data Structures</strong>
-                  <span>Strengthen problem-solving skills</span>
-                </div>
-                <ArrowUpRight size={17} />
-              </div>
+              ) : (
+                recommendations.map((rec) => {
+                  const meta = getRecommendationMeta(rec.module);
+                  const Icon = meta.icon;
 
-              <div className="recommendation">
-                <div className="recommendation-icon blue">
-                  <Mic size={20} />
-                </div>
-                <div>
-                  <strong>Try a Mock Interview</strong>
-                  <span>Improve interview confidence</span>
-                </div>
-                <ArrowUpRight size={17} />
-              </div>
-
-              <div className="recommendation">
-                <div className="recommendation-icon green">
-                  <FileText size={20} />
-                </div>
-                <div>
-                  <strong>Optimize Your Resume</strong>
-                  <span>Improve ATS compatibility</span>
-                </div>
-                <ArrowUpRight size={17} />
-              </div>
+                  return (
+                    <button
+                      type="button"
+                      className="recommendation recommendation-button"
+                      key={rec.key}
+                      onClick={() => navigate(rec.route || "/dashboard")}
+                    >
+                      <div className={`recommendation-icon ${meta.color}`}>
+                        <Icon size={20} />
+                      </div>
+                      <div>
+                        <strong>{rec.title}</strong>
+                        <span>{rec.description}</span>
+                      </div>
+                      <ArrowUpRight size={17} />
+                    </button>
+                  );
+                })
+              )}
             </section>
-
           </div>
 
-          <footer className="dashboard-footer">
-            <span>© 2026 PrepAI · AI-Powered Interview Preparation Platform</span>
-            <span>Learn. Practice. Succeed.</span>
-          </footer>
+          {overallSummary.disclaimer && (
+            <div className="dashboard-disclaimer" role="note">
+              <Info size={15} />
+              <span>{overallSummary.disclaimer}</span>
+            </div>
+          )}
+        </>
+      )}
 
-        </section>
-      </main>
-    </div>
+      <footer className="dashboard-footer">
+        <span>© 2026 PrepAI · Preparation Analytics Dashboard</span>
+        <span>Learn. Practice. Succeed.</span>
+      </footer>
+    </main>
   );
 }
 
-export default App;
+function Dashboard() {
+  const { user, userLoading } = useAuth();
+  const key = user?.userId != null ? String(user.userId) : userLoading ? "loading" : "guest";
+  return <DashboardWorkspace key={key} user={user} />;
+}
+
+export default Dashboard;

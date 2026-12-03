@@ -1,6 +1,14 @@
 
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+import { useAuth } from "./context/authContext.js";
+import {
+  submitManualLogin,
+  submitRegistrationOnly,
+  validateLoginForm,
+  validateRegistrationForm,
+} from "./utils/authFlow.js";
 
 import {
   Eye,
@@ -18,22 +26,43 @@ import "./Login.css";
 
 function Login({ initialMode = "login" }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { completeLogin } = useAuth();
 
   // The route determines whether Login or Register is displayed.
   const isRegister = initialMode === "register";
 
+  useEffect(() => {
+    document.title = isRegister ? "Create Account — PrepAI" : "Sign In — PrepAI";
+  }, [isRegister]);
+
+  const fromLocation = location.state?.from;
+  const redirectPath =
+    fromLocation?.pathname &&
+    fromLocation.pathname.startsWith("/") &&
+    !fromLocation.pathname.startsWith("//") &&
+    fromLocation.pathname !== "/login" &&
+    fromLocation.pathname !== "/register"
+      ? `${fromLocation.pathname}${fromLocation.search || ""}${fromLocation.hash || ""}`
+      : "/dashboard";
+  const safeNavigationState = fromLocation ? { from: fromLocation } : undefined;
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const [form, setForm] = useState({
     name: "",
     email: "",
-    college: "",
     password: "",
     confirmPassword: "",
   });
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
 
   const updateField = (event) => {
     const { name, value } = event.target;
@@ -43,34 +72,138 @@ function Login({ initialMode = "login" }) {
       [name]: value,
     }));
 
+    setFieldErrors((prev) => {
+      if (!prev[name]) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
     setMessage("");
+    setIsError(false);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-
-    if (isRegister && form.password !== form.confirmPassword) {
-      setMessage("Passwords do not match.");
+    if (submittingRef.current || isSubmitting) {
       return;
     }
 
     if (isRegister) {
-      setMessage(
-        "Registration UI is ready. Backend integration is pending."
-      );
-    } else {
-      setMessage(
-        "Login UI is ready. Backend integration is pending."
-      );
+      const { errors, trimmedName, normalizedEmail } = validateRegistrationForm({
+        name: form.name,
+        email: form.email,
+        password: form.password,
+        confirmPassword: form.confirmPassword,
+        termsAccepted,
+      });
+      const firstError = Object.values(errors)[0];
+      if (firstError) {
+        setFieldErrors(errors);
+        setIsError(true);
+        setMessage(firstError);
+        return;
+      }
+
+      submittingRef.current = true;
+      setFieldErrors({});
+      setMessage("");
+      setIsError(false);
+      setIsSubmitting(true);
+
+      try {
+        const result = await submitRegistrationOnly({
+          name: trimmedName,
+          email: normalizedEmail,
+          password: form.password,
+        });
+
+        if (!result.ok) {
+          if (result.fieldErrors) {
+            setFieldErrors(result.fieldErrors);
+          }
+          setIsError(true);
+          setMessage(result.message);
+          return;
+        }
+
+        // Registration succeeded: do not authenticate automatically; send user to Login with email prefilled.
+        setForm({
+          name: "",
+          email: result.registeredEmail,
+          password: "",
+          confirmPassword: "",
+        });
+        setTermsAccepted(false);
+        setFieldErrors({});
+        setShowPassword(false);
+        setShowConfirmPassword(false);
+        setIsError(false);
+        setMessage(result.message);
+        navigate("/login", { replace: true, state: safeNavigationState });
+      } finally {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    const { errors, normalizedEmail } = validateLoginForm({
+      email: form.email,
+      password: form.password,
+    });
+    const firstLoginError = Object.values(errors)[0];
+    if (firstLoginError) {
+      setFieldErrors(errors);
+      setIsError(true);
+      setMessage(firstLoginError);
+      return;
+    }
+
+    submittingRef.current = true;
+    setFieldErrors({});
+    setMessage("");
+    setIsError(false);
+    setIsSubmitting(true);
+
+    try {
+      const result = await submitManualLogin({
+        email: normalizedEmail,
+        password: form.password,
+        completeLoginFn: completeLogin,
+      });
+
+      if (!result.ok) {
+        setIsError(true);
+        setMessage(result.message);
+        return;
+      }
+
+      navigate(redirectPath, { replace: true });
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
   const switchMode = (registerMode) => {
+    if (submittingRef.current || isSubmitting) {
+      return;
+    }
     setMessage("");
+    setIsError(false);
+    setFieldErrors({});
     setShowPassword(false);
     setShowConfirmPassword(false);
+    setTermsAccepted(false);
+    setForm((prev) => ({
+      ...prev,
+      password: "",
+      confirmPassword: "",
+    }));
 
-    navigate(registerMode ? "/register" : "/login");
+    navigate(registerMode ? "/register" : "/login", { state: safeNavigationState });
   };
 
   return (
@@ -177,7 +310,7 @@ function Login({ initialMode = "login" }) {
 
       {/* RIGHT AUTHENTICATION SECTION */}
 
-      <section className="auth-form-section">
+      <main className="auth-form-section">
 
         <div className="auth-form-container">
 
@@ -215,6 +348,8 @@ function Login({ initialMode = "login" }) {
             <button
               type="button"
               className={!isRegister ? "selected" : ""}
+              aria-pressed={!isRegister}
+              disabled={isSubmitting}
               onClick={() => switchMode(false)}
             >
               Sign In
@@ -223,6 +358,8 @@ function Login({ initialMode = "login" }) {
             <button
               type="button"
               className={isRegister ? "selected" : ""}
+              aria-pressed={isRegister}
+              disabled={isSubmitting}
               onClick={() => switchMode(true)}
             >
               Register
@@ -232,55 +369,35 @@ function Login({ initialMode = "login" }) {
 
           {/* AUTHENTICATION FORM */}
 
-          <form onSubmit={handleSubmit} className="auth-form">
+          <form onSubmit={handleSubmit} className="auth-form" noValidate>
 
             {/* REGISTRATION FIELDS */}
 
             {isRegister && (
-              <>
-                <div className="form-field">
+              <div className="form-field">
 
-                  <label htmlFor="name">Full Name</label>
+                <label htmlFor="name">Full Name</label>
 
-                  <div className="input-wrapper">
-                    <User size={18} />
+                <div className="input-wrapper">
+                  <User size={18} />
 
-                    <input
-                      id="name"
-                      type="text"
-                      name="name"
-                      placeholder="Enter your full name"
-                      value={form.name}
-                      onChange={updateField}
-                      autoComplete="name"
-                      required
-                    />
-                  </div>
-
+                  <input
+                    id="name"
+                    type="text"
+                    name="name"
+                    placeholder="Enter your full name"
+                    value={form.name}
+                    onChange={updateField}
+                    autoComplete="name"
+                    disabled={isSubmitting}
+                  />
                 </div>
 
-                <div className="form-field">
+                {fieldErrors.name && (
+                  <span className="auth-field-error">{fieldErrors.name}</span>
+                )}
 
-                  <label htmlFor="college">
-                    College / University
-                  </label>
-
-                  <div className="input-wrapper">
-                    <GraduationCap size={18} />
-
-                    <input
-                      id="college"
-                      type="text"
-                      name="college"
-                      placeholder="Enter your college name"
-                      value={form.college}
-                      onChange={updateField}
-                      required
-                    />
-                  </div>
-
-                </div>
-              </>
+              </div>
             )}
 
             {/* EMAIL */}
@@ -300,9 +417,13 @@ function Login({ initialMode = "login" }) {
                   value={form.email}
                   onChange={updateField}
                   autoComplete="email"
-                  required
+                  disabled={isSubmitting}
                 />
               </div>
+
+              {fieldErrors.email && (
+                <span className="auth-field-error">{fieldErrors.email}</span>
+              )}
 
             </div>
 
@@ -346,15 +467,15 @@ function Login({ initialMode = "login" }) {
                       ? "new-password"
                       : "current-password"
                   }
-                  required
-                  minLength={6}
+                  disabled={isSubmitting}
                 />
 
                 <button
                   type="button"
                   className="password-toggle"
                   onClick={() => setShowPassword((previous) => !previous)}
-                  aria-label="Toggle password visibility"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
                 >
                   {showPassword
                     ? <EyeOff size={18} />
@@ -362,6 +483,10 @@ function Login({ initialMode = "login" }) {
                 </button>
 
               </div>
+
+              {fieldErrors.password && (
+                <span className="auth-field-error">{fieldErrors.password}</span>
+              )}
 
             </div>
 
@@ -388,8 +513,7 @@ function Login({ initialMode = "login" }) {
                     value={form.confirmPassword}
                     onChange={updateField}
                     autoComplete="new-password"
-                    required
-                    minLength={6}
+                    disabled={isSubmitting}
                   />
 
                   <button
@@ -407,6 +531,12 @@ function Login({ initialMode = "login" }) {
 
                 </div>
 
+                {fieldErrors.confirmPassword && (
+                  <span className="auth-field-error">
+                    {fieldErrors.confirmPassword}
+                  </span>
+                )}
+
               </div>
             )}
 
@@ -422,27 +552,62 @@ function Login({ initialMode = "login" }) {
             {/* TERMS AND CONDITIONS */}
 
             {isRegister && (
-              <label className="remember-option">
-                <input type="checkbox" required />
-                <span>
-                  I agree to the Terms of Service and Privacy Policy.
-                </span>
-              </label>
+              <div className="form-field">
+                <label className="remember-option">
+                  <input
+                    type="checkbox"
+                    checked={termsAccepted}
+                    onChange={(event) => {
+                      setTermsAccepted(event.target.checked);
+                      setFieldErrors((prev) => {
+                        if (!prev.terms) {
+                          return prev;
+                        }
+                        const next = { ...prev };
+                        delete next.terms;
+                        return next;
+                      });
+                      setMessage("");
+                      setIsError(false);
+                    }}
+                    disabled={isSubmitting}
+                  />
+                  <span>
+                    I agree to the Terms of Service and Privacy Policy.
+                  </span>
+                </label>
+                {fieldErrors.terms && (
+                  <span className="auth-field-error">{fieldErrors.terms}</span>
+                )}
+              </div>
             )}
 
             {/* MESSAGE */}
 
             {message && (
-              <div className="auth-message" role="status">
+              <div
+                className={`auth-message ${isError ? "auth-error" : ""}`}
+                role={isError ? "alert" : "status"}
+              >
                 {message}
               </div>
             )}
 
             {/* SUBMIT BUTTON */}
 
-            <button type="submit" className="auth-submit">
+            <button
+              type="submit"
+              className="auth-submit"
+              disabled={isSubmitting}
+            >
 
-              {isRegister ? "Create Account" : "Sign In"}
+              {isRegister
+                ? isSubmitting
+                  ? "Creating Account..."
+                  : "Create Account"
+                : isSubmitting
+                  ? "Signing In..."
+                  : "Sign In"}
 
               <ArrowRight size={18} />
 
@@ -466,6 +631,7 @@ function Login({ initialMode = "login" }) {
 
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={() => switchMode(!isRegister)}
             >
               {isRegister ? "Sign In" : "Create an account"}
@@ -482,7 +648,7 @@ function Login({ initialMode = "login" }) {
 
         </div>
 
-      </section>
+      </main>
 
     </div>
   );

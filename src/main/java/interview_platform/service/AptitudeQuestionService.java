@@ -34,7 +34,7 @@ public class AptitudeQuestionService {
         }
 
         return questionRepository
-                .findByAptitudeTestTestId(testId);
+                .findByAptitudeTestTestIdOrderByQuestionIdAsc(testId);
     }
 
     public List<AptitudeQuestion> getQuestionsByDifficulty(
@@ -55,7 +55,7 @@ public class AptitudeQuestionService {
         }
 
         return questionRepository
-                .findByAptitudeTestTestIdAndDifficultyIgnoreCase(
+                .findByAptitudeTestTestIdAndDifficultyIgnoreCaseOrderByQuestionIdAsc(
                         testId, difficulty);
     }
 

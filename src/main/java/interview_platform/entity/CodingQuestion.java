@@ -25,6 +25,9 @@ public class CodingQuestion {
     @Column(name = "category", nullable = false, length = 100)
     private String category;
 
+    @Column(name = "topic", length = 100, insertable = false, updatable = false)
+    private String topic;
+
     @Column(name = "input_format", columnDefinition = "TEXT")
     private String inputFormat;
 
@@ -33,6 +36,9 @@ public class CodingQuestion {
 
     @Column(name = "constraints", columnDefinition = "TEXT")
     private String constraints;
+
+    @Column(name = "constraints_text", columnDefinition = "TEXT", insertable = false, updatable = false)
+    private String constraintsText;
 
     @Column(name = "sample_input", columnDefinition = "TEXT")
     private String sampleInput;
@@ -139,5 +145,13 @@ public class CodingQuestion {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getTopic() {
+        return topic;
+    }
+
+    public String getConstraintsText() {
+        return constraintsText;
     }
 }

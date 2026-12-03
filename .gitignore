@@ -46,3 +46,6 @@ frontend/dist/
 
 # Logs
 *.log
+
+# Local database backups
+/backups/

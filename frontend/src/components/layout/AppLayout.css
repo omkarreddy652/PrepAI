@@ -1,0 +1,472 @@
+.prepai-shell {
+  min-height: 100vh;
+  background: #f6f7fb;
+  color: #20243a;
+}
+
+.prepai-sidebar {
+  width: 260px;
+  height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 18px 16px;
+  background: #ffffff;
+  border-right: 1px solid #eceef4;
+  overflow-y: auto;
+  transition: transform 0.22s ease;
+}
+
+.prepai-sidebar-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 34px;
+}
+
+.prepai-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.prepai-brand-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #7961ed, #5740c8);
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-size: 19px;
+  font-weight: 800;
+  box-shadow: 0 5px 13px rgba(121, 97, 237, 0.25);
+  flex-shrink: 0;
+}
+
+.prepai-brand-text h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  color: #17213d;
+}
+
+.prepai-brand-text span {
+  display: block;
+  font-size: 10px;
+  color: #9297a9;
+  margin-top: 3px;
+}
+
+.prepai-sidebar-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #e7e9f1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #5b667e;
+  cursor: pointer;
+}
+
+.prepai-menu-heading {
+  padding-left: 12px;
+  margin: 0 0 11px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #a3a7b6;
+  letter-spacing: 1.1px;
+}
+
+.prepai-preferences-heading {
+  margin-top: 26px;
+}
+
+.prepai-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prepai-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  color: #6b7285;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.prepai-nav-link:hover {
+  background: #f7f5ff;
+  color: #7259df;
+}
+
+.prepai-nav-link.active {
+  color: #7057e5;
+  background: #f1efff;
+  font-weight: 700;
+}
+
+.prepai-sidebar-bottom {
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+.prepai-sidebar-tip {
+  padding: 15px;
+  margin-bottom: 14px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #f3f0ff, #f8f7ff);
+  border: 1px solid #ece8ff;
+}
+
+.prepai-tip-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #795de7;
+  margin-bottom: 10px;
+}
+
+.prepai-sidebar-tip h3 {
+  margin: 0 0 5px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #20243a;
+}
+
+.prepai-sidebar-tip p {
+  margin: 0;
+  font-size: 10.5px;
+  color: #7e8599;
+  line-height: 1.55;
+}
+
+.prepai-sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 4px;
+  border-top: 1px solid #eef0f5;
+}
+
+.prepai-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7961ed, #5942c8);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.prepai-sidebar-user-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.prepai-sidebar-user-meta strong {
+  display: block;
+  font-size: 12px;
+  color: #1f2940;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prepai-sidebar-user-meta span {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: #828aa0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prepai-sidebar-logout {
+  width: 100%;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid #e6e8f0;
+  background: #ffffff;
+  color: #525d77;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.prepai-sidebar-logout:hover {
+  background: #fff4f5;
+  border-color: #f9cbd0;
+  color: #c73748;
+}
+
+.prepai-user-error {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #b45309;
+  font-size: 10.5px;
+}
+
+.prepai-user-error button {
+  border: none;
+  background: transparent;
+  color: #9a3412;
+  font-weight: 700;
+  font-size: 10.5px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.prepai-main-wrapper {
+  margin-left: 260px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.prepai-topbar {
+  height: 70px;
+  background: #ffffff;
+  border-bottom: 1px solid #eceef4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 32px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.prepai-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.prepai-mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e6e8f0;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #343d55;
+  cursor: pointer;
+}
+
+.prepai-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #8f97ab;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prepai-breadcrumb a {
+  color: #6b7285;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.prepai-breadcrumb a:hover {
+  color: #7057e5;
+}
+
+.prepai-breadcrumb strong {
+  color: #202942;
+  font-weight: 700;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prepai-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.prepai-user-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: #f7f8fc;
+  border: 1px solid #eceef4;
+}
+
+.prepai-user-chip-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #7961ed, #5942c8);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.prepai-user-chip-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #2f3850;
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prepai-topbar-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #e4e7f0;
+  background: #ffffff;
+  color: #4b556e;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.prepai-topbar-logout:hover {
+  background: #fff4f5;
+  border-color: #f9cbd0;
+  color: #c73748;
+}
+
+.prepai-content-outlet {
+  flex: 1;
+  min-width: 0;
+}
+
+.prepai-backdrop {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .prepai-sidebar {
+    width: 225px;
+  }
+
+  .prepai-main-wrapper {
+    margin-left: 225px;
+  }
+
+  .prepai-topbar {
+    padding: 0 22px;
+  }
+}
+
+@media (max-width: 820px) {
+  .prepai-sidebar {
+    width: 260px;
+    transform: translateX(-100%);
+  }
+
+  .prepai-sidebar.open {
+    transform: translateX(0);
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+  }
+
+  .prepai-sidebar-close {
+    display: inline-flex;
+  }
+
+  .prepai-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.35);
+    z-index: 35;
+  }
+
+  .prepai-main-wrapper {
+    margin-left: 0;
+  }
+
+  .prepai-mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .prepai-topbar {
+    padding: 0 16px;
+    height: 62px;
+  }
+
+  .prepai-user-chip-name {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .prepai-topbar {
+    padding: 0 12px;
+    gap: 10px;
+  }
+
+  .prepai-topbar-left {
+    gap: 8px;
+  }
+
+  .prepai-topbar-right {
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .prepai-breadcrumb a,
+  .prepai-breadcrumb > span {
+    display: none;
+  }
+
+  .prepai-topbar-logout {
+    padding: 7px 10px;
+  }
+}

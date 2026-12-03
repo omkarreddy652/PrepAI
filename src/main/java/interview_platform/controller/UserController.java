@@ -47,7 +47,7 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<?> getCurrentUser(Authentication authentication) {
 
-        String email = authentication.getName();
+        String email = requireAuthenticatedEmail(authentication);
 
         User user = userService
                 .getUserByEmail(email)
@@ -67,6 +67,35 @@ public class UserController {
                         user.getRole()
                 )
         );
+    }
+
+    @PutMapping("/me")
+    public ResponseEntity<UserResponse> updateCurrentUser(
+            Authentication authentication,
+            @Valid @RequestBody interview_platform.dto.UpdateUserProfileRequest request) {
+
+        String email = requireAuthenticatedEmail(authentication);
+        User updatedUser = userService.updateUserName(email, request.getName());
+
+        return ResponseEntity.ok(
+                new UserResponse(
+                        updatedUser.getUserId(),
+                        updatedUser.getName(),
+                        updatedUser.getEmail(),
+                        updatedUser.getRole()
+                )
+        );
+    }
+
+    private String requireAuthenticatedEmail(Authentication authentication) {
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication.getName() == null
+                || authentication.getName().isBlank()) {
+            throw new org.springframework.security.authentication.InsufficientAuthenticationException(
+                    "Authentication required");
+        }
+        return authentication.getName();
     }
 
     // Response object - does not expose password

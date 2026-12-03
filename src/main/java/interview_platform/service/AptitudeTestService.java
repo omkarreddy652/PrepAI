@@ -26,11 +26,11 @@ public class AptitudeTestService {
     }
 
     public List<AptitudeTest> getAllTests() {
-        return testRepository.findAll();
+        return testRepository.findAllByOrderByTestIdAsc();
     }
 
     public List<AptitudeTest> getTestsByCategory(String category) {
-        return testRepository.findByCategoryIgnoreCase(category);
+        return testRepository.findByCategoryIgnoreCaseOrderByTestIdAsc(category);
     }
 
     public Optional<AptitudeTest> getTestById(Integer testId) {

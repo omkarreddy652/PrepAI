@@ -1,0 +1,1277 @@
+:root {
+  --prepai-bg-page: #f6f7fb;
+  --prepai-bg-surface: #ffffff;
+  --prepai-bg-surface-subtle: #fafbfe;
+  --prepai-bg-surface-muted: #f3f5fa;
+  --prepai-bg-surface-hover: #f7f5ff;
+  --prepai-bg-input: #ffffff;
+  --prepai-bg-input-readonly: #f5f7fb;
+  --prepai-border-default: #e7e9f2;
+  --prepai-border-subtle: #eef0f5;
+  --prepai-border-strong: #d4d9e8;
+  --prepai-text-primary: #17213d;
+  --prepai-text-secondary: #4b556e;
+  --prepai-text-muted: #8490a8;
+  --prepai-text-faint: #a0a4b3;
+  --prepai-accent: #7655ef;
+  --prepai-accent-strong: #6544dc;
+  --prepai-accent-soft: #f1edff;
+  --prepai-accent-border: #e3dcff;
+  --prepai-accent-text: #7057e5;
+  --prepai-tint-purple-bg: #f0ecff;
+  --prepai-tint-purple-fg: #7657e8;
+  --prepai-tint-purple-border: #e2daff;
+  --prepai-tint-blue-bg: #eaf3ff;
+  --prepai-tint-blue-fg: #3b82f6;
+  --prepai-tint-blue-border: #cde0ff;
+  --prepai-tint-green-bg: #e8f8f1;
+  --prepai-tint-green-fg: #188c65;
+  --prepai-tint-green-border: #bfe9d7;
+  --prepai-tint-orange-bg: #fff3e6;
+  --prepai-tint-orange-fg: #c9721b;
+  --prepai-tint-orange-border: #fed7aa;
+  --prepai-tint-red-bg: #fff4f5;
+  --prepai-tint-red-fg: #b42336;
+  --prepai-tint-red-border: #f7c7cd;
+  --prepai-shadow-card: 0 3px 12px rgba(25, 35, 65, 0.03);
+  --prepai-shadow-hover: 0 8px 24px rgba(30, 41, 80, 0.08);
+  --prepai-shadow-modal: 0 22px 50px rgba(15, 23, 42, 0.22);
+  --prepai-backdrop: rgba(15, 23, 42, 0.45);
+  --prepai-chart-grid: #e9ebf2;
+  --prepai-chart-tick: #8993aa;
+  --prepai-chart-tooltip-bg: #ffffff;
+  --prepai-chart-tooltip-border: #e5e8f2;
+  --prepai-focus-ring: rgba(118, 85, 239, 0.35);
+}
+
+html[data-theme="dark"] {
+  --prepai-bg-page: #0f1422;
+  --prepai-bg-surface: #171e30;
+  --prepai-bg-surface-subtle: #1d263d;
+  --prepai-bg-surface-muted: #222c46;
+  --prepai-bg-surface-hover: #273251;
+  --prepai-bg-input: #121828;
+  --prepai-bg-input-readonly: #1b2338;
+  --prepai-border-default: #2c3652;
+  --prepai-border-subtle: #232c44;
+  --prepai-border-strong: #3c496d;
+  --prepai-text-primary: #eef2ff;
+  --prepai-text-secondary: #c5cfe4;
+  --prepai-text-muted: #96a4c2;
+  --prepai-text-faint: #7887a8;
+  --prepai-accent: #9074ff;
+  --prepai-accent-strong: #7b5cf5;
+  --prepai-accent-soft: rgba(144, 116, 255, 0.16);
+  --prepai-accent-border: rgba(144, 116, 255, 0.36);
+  --prepai-accent-text: #bfb0ff;
+  --prepai-tint-purple-bg: rgba(144, 116, 255, 0.16);
+  --prepai-tint-purple-fg: #c2b3ff;
+  --prepai-tint-purple-border: rgba(144, 116, 255, 0.36);
+  --prepai-tint-blue-bg: rgba(77, 145, 245, 0.16);
+  --prepai-tint-blue-fg: #82b7ff;
+  --prepai-tint-blue-border: rgba(77, 145, 245, 0.34);
+  --prepai-tint-green-bg: rgba(34, 181, 138, 0.16);
+  --prepai-tint-green-fg: #5ce0b7;
+  --prepai-tint-green-border: rgba(34, 181, 138, 0.35);
+  --prepai-tint-orange-bg: rgba(244, 160, 68, 0.16);
+  --prepai-tint-orange-fg: #ffbd75;
+  --prepai-tint-orange-border: rgba(244, 160, 68, 0.35);
+  --prepai-tint-red-bg: rgba(239, 68, 68, 0.17);
+  --prepai-tint-red-fg: #fca5a5;
+  --prepai-tint-red-border: rgba(248, 113, 113, 0.36);
+  --prepai-shadow-card: 0 4px 16px rgba(4, 8, 20, 0.35);
+  --prepai-shadow-hover: 0 10px 28px rgba(3, 6, 18, 0.45);
+  --prepai-shadow-modal: 0 24px 56px rgba(0, 0, 0, 0.6);
+  --prepai-backdrop: rgba(4, 8, 18, 0.7);
+  --prepai-chart-grid: #2b3550;
+  --prepai-chart-tick: #9aa7c5;
+  --prepai-chart-tooltip-bg: #1c2438;
+  --prepai-chart-tooltip-border: #354366;
+  --prepai-focus-ring: rgba(144, 116, 255, 0.45);
+}
+
+:root,
+html,
+body {
+  background: var(--prepai-bg-page);
+  color: var(--prepai-text-primary);
+}
+
+option {
+  background: var(--prepai-bg-surface);
+  color: var(--prepai-text-primary);
+}
+
+:is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--prepai-accent);
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   APP LAYOUT SHELL (Sidebar + Topbar)
+   ========================================================= */
+html[data-theme="dark"] .prepai-shell {
+  background: var(--prepai-bg-page);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .prepai-sidebar,
+html[data-theme="dark"] .prepai-topbar {
+  background: var(--prepai-bg-surface);
+  border-color: var(--prepai-border-default);
+}
+
+html[data-theme="dark"] .prepai-brand-text h2,
+html[data-theme="dark"] .prepai-sidebar-user-meta strong,
+html[data-theme="dark"] .prepai-breadcrumb strong,
+html[data-theme="dark"] .prepai-user-chip-name,
+html[data-theme="dark"] .prepai-sidebar-tip h3 {
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .prepai-brand-text span,
+html[data-theme="dark"] .prepai-menu-heading,
+html[data-theme="dark"] .prepai-sidebar-user-meta span,
+html[data-theme="dark"] .prepai-breadcrumb,
+html[data-theme="dark"] .prepai-breadcrumb a,
+html[data-theme="dark"] .prepai-sidebar-tip p {
+  color: var(--prepai-text-muted);
+}
+
+html[data-theme="dark"] .prepai-nav-link {
+  color: var(--prepai-text-secondary);
+}
+
+html[data-theme="dark"] .prepai-nav-link:hover,
+html[data-theme="dark"] .prepai-nav-link.active {
+  background: var(--prepai-accent-soft);
+  color: var(--prepai-accent-text);
+}
+
+html[data-theme="dark"] .prepai-sidebar-tip {
+  background: var(--prepai-tint-purple-bg);
+  border-color: var(--prepai-accent-border);
+}
+
+html[data-theme="dark"] .prepai-tip-icon {
+  background: var(--prepai-bg-surface);
+  color: var(--prepai-accent-text);
+}
+
+html[data-theme="dark"] .prepai-sidebar-user {
+  border-top-color: var(--prepai-border-subtle);
+}
+
+html[data-theme="dark"] .prepai-user-chip,
+html[data-theme="dark"] .prepai-sidebar-logout,
+html[data-theme="dark"] .prepai-topbar-logout,
+html[data-theme="dark"] .prepai-mobile-menu-btn,
+html[data-theme="dark"] .prepai-sidebar-close {
+  background: var(--prepai-bg-surface-subtle);
+  border-color: var(--prepai-border-default);
+  color: var(--prepai-text-secondary);
+}
+
+html[data-theme="dark"] .prepai-sidebar-logout:hover,
+html[data-theme="dark"] .prepai-topbar-logout:hover {
+  background: var(--prepai-tint-red-bg);
+  border-color: var(--prepai-tint-red-border);
+  color: var(--prepai-tint-red-fg);
+}
+
+html[data-theme="dark"] .prepai-user-error {
+  background: var(--prepai-tint-orange-bg);
+  border-color: var(--prepai-tint-orange-border);
+  color: var(--prepai-tint-orange-fg);
+}
+
+html[data-theme="dark"] .prepai-user-error button {
+  color: var(--prepai-tint-orange-fg);
+}
+
+/* =========================================================
+   LOGIN & REGISTRATION
+   ========================================================= */
+html[data-theme="dark"] .auth-page,
+html[data-theme="dark"] .auth-form-section {
+  background: var(--prepai-bg-page);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .auth-heading h2,
+html[data-theme="dark"] .form-field label,
+html[data-theme="dark"] .mobile-auth-brand {
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .auth-heading p,
+html[data-theme="dark"] .remember-option,
+html[data-theme="dark"] .auth-divider,
+html[data-theme="dark"] .auth-footer {
+  color: var(--prepai-text-muted);
+}
+
+html[data-theme="dark"] .auth-eyebrow,
+html[data-theme="dark"] .forgot-link {
+  color: var(--prepai-accent-text);
+}
+
+html[data-theme="dark"] .auth-switch {
+  background: var(--prepai-bg-surface-subtle);
+  border: 1px solid var(--prepai-border-default);
+}
+
+html[data-theme="dark"] .auth-switch button {
+  color: var(--prepai-text-muted);
+}
+
+html[data-theme="dark"] .auth-switch button.selected {
+  background: var(--prepai-bg-surface);
+  color: var(--prepai-text-primary);
+  box-shadow: var(--prepai-shadow-card);
+}
+
+html[data-theme="dark"] .input-wrapper {
+  background: var(--prepai-bg-input);
+  border-color: var(--prepai-border-default);
+}
+
+html[data-theme="dark"] .input-wrapper input,
+html[data-theme="dark"] .password-toggle {
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .input-wrapper svg,
+html[data-theme="dark"] .input-wrapper input::placeholder {
+  color: var(--prepai-text-faint);
+}
+
+html[data-theme="dark"] .auth-message.auth-error {
+  background: var(--prepai-tint-red-bg);
+  border-color: var(--prepai-tint-red-border);
+  color: var(--prepai-tint-red-fg);
+}
+
+html[data-theme="dark"] .auth-message.auth-success {
+  background: var(--prepai-tint-green-bg);
+  border-color: var(--prepai-tint-green-border);
+  color: var(--prepai-tint-green-fg);
+}
+
+/* =========================================================
+   DASHBOARD & PERFORMANCE
+   ========================================================= */
+html[data-theme="dark"] .dashboard-content,
+html[data-theme="dark"] .performance-page {
+  background: var(--prepai-bg-page);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .welcome-section h1,
+html[data-theme="dark"] .stat-card h2,
+html[data-theme="dark"] .card-heading h3,
+html[data-theme="dark"] .progress-label span,
+html[data-theme="dark"] .activity-details strong,
+html[data-theme="dark"] .recommendation strong,
+html[data-theme="dark"] .dashboard-mini-pill strong,
+html[data-theme="dark"] .dashboard-chart-tooltip strong,
+html[data-theme="dark"] .performance-heading h1,
+html[data-theme="dark"] .performance-stat-card h2,
+html[data-theme="dark"] .performance-snapshot-card strong,
+html[data-theme="dark"] .performance-snapshot-metric b,
+html[data-theme="dark"] .performance-panel-heading h3,
+html[data-theme="dark"] .module-progress-info strong,
+html[data-theme="dark"] .performance-chart-tooltip strong,
+html[data-theme="dark"] .strength-item strong,
+html[data-theme="dark"] .strength-recommendation strong,
+html[data-theme="dark"] .performance-activity-btn strong,
+html[data-theme="dark"] .performance-topic-row strong,
+html[data-theme="dark"] .performance-aptitude-item strong,
+html[data-theme="dark"] .performance-methodology-card strong {
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .welcome-section p,
+html[data-theme="dark"] .stat-card > p,
+html[data-theme="dark"] .stat-card h2 span,
+html[data-theme="dark"] .stat-footer,
+html[data-theme="dark"] .card-heading p,
+html[data-theme="dark"] .chart-legend,
+html[data-theme="dark"] .chart-legend strong,
+html[data-theme="dark"] .progress-label strong,
+html[data-theme="dark"] .activity-details span,
+html[data-theme="dark"] .activity-details small,
+html[data-theme="dark"] .recommendation span,
+html[data-theme="dark"] .dashboard-mini-pill,
+html[data-theme="dark"] .dashboard-chart-tooltip,
+html[data-theme="dark"] .performance-heading p,
+html[data-theme="dark"] .performance-panel-heading p,
+html[data-theme="dark"] .performance-stat-card > p,
+html[data-theme="dark"] .performance-stat-card > span,
+html[data-theme="dark"] .performance-snapshot-metric span,
+html[data-theme="dark"] .performance-snapshot-card small,
+html[data-theme="dark"] .performance-chart-tooltip,
+html[data-theme="dark"] .performance-chart-footer,
+html[data-theme="dark"] .performance-chart-footer strong,
+html[data-theme="dark"] .module-progress-info span,
+html[data-theme="dark"] .module-progress-note,
+html[data-theme="dark"] .strength-item p,
+html[data-theme="dark"] .strength-recommendation p,
+html[data-theme="dark"] .performance-muted-text,
+html[data-theme="dark"] .performance-topic-row span,
+html[data-theme="dark"] .performance-topic-row small,
+html[data-theme="dark"] .performance-aptitude-item span,
+html[data-theme="dark"] .performance-methodology-card p,
+html[data-theme="dark"] .performance-disclaimer-copy,
+html[data-theme="dark"] .performance-activity-btn span,
+html[data-theme="dark"] .performance-activity-btn small {
+  color: var(--prepai-text-muted);
+}
+
+html[data-theme="dark"] .stat-card,
+html[data-theme="dark"] .content-card,
+html[data-theme="dark"] .date-filter,
+html[data-theme="dark"] .small-filter,
+html[data-theme="dark"] .dashboard-mini-pill,
+html[data-theme="dark"] .dashboard-breakdown-card,
+html[data-theme="dark"] .performance-topbar,
+html[data-theme="dark"] .performance-period,
+html[data-theme="dark"] .performance-refresh-btn,
+html[data-theme="dark"] .performance-stat-card,
+html[data-theme="dark"] .performance-snapshot-card,
+html[data-theme="dark"] .performance-panel,
+html[data-theme="dark"] .performance-methodology-card,
+html[data-theme="dark"] .performance-aptitude-item {
+  background: var(--prepai-bg-surface);
+  border-color: var(--prepai-border-default);
+  box-shadow: var(--prepai-shadow-card);
+}
+
+html[data-theme="dark"] .stat-card:hover,
+html[data-theme="dark"] .performance-snapshot-card:hover {
+  box-shadow: var(--prepai-shadow-hover);
+  border-color: var(--prepai-border-strong);
+}
+
+html[data-theme="dark"] .dashboard-period-control select,
+html[data-theme="dark"] .performance-period select,
+html[data-theme="dark"] .dashboard-refresh-btn,
+html[data-theme="dark"] .performance-refresh-btn {
+  color: var(--prepai-text-secondary);
+}
+
+html[data-theme="dark"] .stat-footer,
+html[data-theme="dark"] .chart-legend,
+html[data-theme="dark"] .activity-item,
+html[data-theme="dark"] .recommendation,
+html[data-theme="dark"] .performance-chart-footer,
+html[data-theme="dark"] .performance-activity-item,
+html[data-theme="dark"] .performance-topic-row {
+  border-color: var(--prepai-border-subtle);
+}
+
+html[data-theme="dark"] .progress-track,
+html[data-theme="dark"] .module-progress-track,
+html[data-theme="dark"] .stat-change.neutral,
+html[data-theme="dark"] .performance-activity-count,
+html[data-theme="dark"] .performance-chart-label {
+  background: var(--prepai-bg-surface-muted);
+  color: var(--prepai-text-secondary);
+}
+
+html[data-theme="dark"] .dashboard-loading-box,
+html[data-theme="dark"] .dashboard-empty-box,
+html[data-theme="dark"] .dashboard-chart-empty,
+html[data-theme="dark"] .dashboard-inline-empty,
+html[data-theme="dark"] .performance-state-box,
+html[data-theme="dark"] .performance-chart-empty,
+html[data-theme="dark"] .performance-inline-empty,
+html[data-theme="dark"] .performance-activity-btn:hover,
+html[data-theme="dark"] .strength-recommendation {
+  background: var(--prepai-bg-surface-subtle);
+  border-color: var(--prepai-border-default);
+  color: var(--prepai-text-muted);
+}
+
+html[data-theme="dark"] .dashboard-chart-tooltip,
+html[data-theme="dark"] .performance-chart-tooltip {
+  background: var(--prepai-chart-tooltip-bg);
+  border-color: var(--prepai-chart-tooltip-border);
+  box-shadow: var(--prepai-shadow-hover);
+}
+
+html[data-theme="dark"] .dashboard-alert-error,
+html[data-theme="dark"] .performance-alert-error {
+  background: var(--prepai-tint-red-bg);
+  border-color: var(--prepai-tint-red-border);
+  color: var(--prepai-tint-red-fg);
+}
+
+html[data-theme="dark"] .dashboard-retry-btn,
+html[data-theme="dark"] .performance-retry-btn {
+  background: var(--prepai-bg-surface);
+  border-color: var(--prepai-tint-red-border);
+  color: var(--prepai-tint-red-fg);
+}
+
+html[data-theme="dark"] .performance-assistant,
+html[data-theme="dark"] .eyebrow,
+html[data-theme="dark"] .performance-eyebrow,
+html[data-theme="dark"] .view-progress,
+html[data-theme="dark"] .view-all {
+  color: var(--prepai-accent-text);
+}
+
+html[data-theme="dark"] .performance-assistant {
+  background: var(--prepai-accent-soft);
+  border-color: var(--prepai-accent-border);
+}
+
+html[data-theme="dark"] .stat-icon.purple,
+html[data-theme="dark"] .activity-icon.purple,
+html[data-theme="dark"] .recommendation-icon.purple,
+html[data-theme="dark"] .performance-stat-icon.purple,
+html[data-theme="dark"] .aptitude-stat-icon.purple,
+html[data-theme="dark"] .aptitude-category-icon.purple,
+html[data-theme="dark"] .aptitude-test-icon.purple,
+html[data-theme="dark"] .mock-stat-icon.purple,
+html[data-theme="dark"] .setup-title-icon {
+  background: var(--prepai-tint-purple-bg);
+  color: var(--prepai-tint-purple-fg);
+}
+
+html[data-theme="dark"] .stat-icon.blue,
+html[data-theme="dark"] .activity-icon.blue,
+html[data-theme="dark"] .recommendation-icon.blue,
+html[data-theme="dark"] .performance-stat-icon.blue,
+html[data-theme="dark"] .ats-metric-icon.blue,
+html[data-theme="dark"] .coding-stat-icon.blue,
+html[data-theme="dark"] .aptitude-stat-icon.blue,
+html[data-theme="dark"] .aptitude-category-icon.blue,
+html[data-theme="dark"] .aptitude-test-icon.blue,
+html[data-theme="dark"] .aptitude-category-pill.blue,
+html[data-theme="dark"] .mock-stat-icon.blue {
+  background: var(--prepai-tint-blue-bg);
+  color: var(--prepai-tint-blue-fg);
+}
+
+html[data-theme="dark"] .stat-icon.green,
+html[data-theme="dark"] .activity-icon.green,
+html[data-theme="dark"] .recommendation-icon.green,
+html[data-theme="dark"] .performance-stat-icon.green,
+html[data-theme="dark"] .ats-metric-icon.green,
+html[data-theme="dark"] .coding-stat-icon.green,
+html[data-theme="dark"] .aptitude-stat-icon.green,
+html[data-theme="dark"] .aptitude-category-icon.green,
+html[data-theme="dark"] .aptitude-test-icon.green,
+html[data-theme="dark"] .aptitude-category-pill.green,
+html[data-theme="dark"] .mock-stat-icon.green,
+html[data-theme="dark"] .stat-change,
+html[data-theme="dark"] .activity-result,
+html[data-theme="dark"] .performance-activity-result,
+html[data-theme="dark"] .strength-icon.positive {
+  background: var(--prepai-tint-green-bg);
+  color: var(--prepai-tint-green-fg);
+}
+
+html[data-theme="dark"] .stat-icon.orange,
+html[data-theme="dark"] .recommendation-icon.orange,
+html[data-theme="dark"] .performance-stat-icon.orange,
+html[data-theme="dark"] .coding-stat-icon.orange,
+html[data-theme="dark"] .aptitude-stat-icon.orange,
+html[data-theme="dark"] .aptitude-test-icon.orange,
+html[data-theme="dark"] .aptitude-category-pill.orange,
+html[data-theme="dark"] .mock-stat-icon.orange,
+html[data-theme="dark"] .strength-icon.improve {
+  background: var(--prepai-tint-orange-bg);
+  color: var(--prepai-tint-orange-fg);
+}
+
+html[data-theme="dark"] .activity-result,
+html[data-theme="dark"] .performance-activity-result {
+  background: transparent;
+}
+
+/* =========================================================
+   RESUME ATS
+   ========================================================= */
+html[data-theme="dark"] .resume-content {
+  background: var(--prepai-bg-page);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .resume-page-heading h1,
+html[data-theme="dark"] .resume-section-heading h2,
+html[data-theme="dark"] .panel-heading h2,
+html[data-theme="dark"] .resume-section-title h2,
+html[data-theme="dark"] .resume-dropzone h3,
+html[data-theme="dark"] .selected-file-info strong,
+html[data-theme="dark"] .resume-item-name,
+html[data-theme="dark"] .resume-form-field label,
+html[data-theme="dark"] .ats-score-card h3,
+html[data-theme="dark"] .score-circle-inner strong,
+html[data-theme="dark"] .ats-metric-card h3,
+html[data-theme="dark"] .skills-group h3,
+html[data-theme="dark"] .section-analysis-item > span,
+html[data-theme="dark"] .suggestion-card h3,
+html[data-theme="dark"] .history-file-name,
+html[data-theme="dark"] .resume-confirm-modal h2,
+html[data-theme="dark"] .ats-role-value,
+html[data-theme="dark"] .ats-filename-value {
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .resume-page-heading p,
+html[data-theme="dark"] .resume-section-heading p,
+html[data-theme="dark"] .resume-section-title p,
+html[data-theme="dark"] .panel-heading p,
+html[data-theme="dark"] .resume-dropzone p,
+html[data-theme="dark"] .resume-dropzone small,
+html[data-theme="dark"] .selected-file-info span,
+html[data-theme="dark"] .resume-item-sub,
+html[data-theme="dark"] .ats-card-label,
+html[data-theme="dark"] .score-circle-inner span,
+html[data-theme="dark"] .ats-metric-card > span,
+html[data-theme="dark"] .ats-metric-card small,
+html[data-theme="dark"] .suggestion-card p,
+html[data-theme="dark"] .resume-jd-text,
+html[data-theme="dark"] .resume-muted-note,
+html[data-theme="dark"] .resume-state-empty,
+html[data-theme="dark"] .resume-confirm-modal p,
+html[data-theme="dark"] .char-count,
+html[data-theme="dark"] .upload-actions > span {
+  color: var(--prepai-text-muted);
+}
+
+html[data-theme="dark"] .resume-upload-card,
+html[data-theme="dark"] .resume-panel,
+html[data-theme="dark"] .ats-score-card,
+html[data-theme="dark"] .ats-metric-card,
+html[data-theme="dark"] .resume-confirm-modal {
+  background: var(--prepai-bg-surface);
+  border-color: var(--prepai-border-default);
+  box-shadow: var(--prepai-shadow-card);
+}
+
+html[data-theme="dark"] .resume-confirm-modal {
+  box-shadow: var(--prepai-shadow-modal);
+}
+
+html[data-theme="dark"] .resume-modal-backdrop {
+  background: var(--prepai-backdrop);
+}
+
+html[data-theme="dark"] .resume-dropzone,
+html[data-theme="dark"] .selected-file,
+html[data-theme="dark"] .resume-list-item,
+html[data-theme="dark"] .resume-jd-preview,
+html[data-theme="dark"] .suggestion-card,
+html[data-theme="dark"] .resume-state-box {
+  background: var(--prepai-bg-surface-subtle);
+  border-color: var(--prepai-border-default);
+}
+
+html[data-theme="dark"] .resume-dropzone:hover,
+html[data-theme="dark"] .resume-dropzone.drag-active,
+html[data-theme="dark"] .resume-list-item.selected {
+  background: var(--prepai-accent-soft);
+  border-color: var(--prepai-accent);
+}
+
+html[data-theme="dark"] .resume-heading-badge,
+html[data-theme="dark"] .heuristic-label,
+html[data-theme="dark"] .upload-icon,
+html[data-theme="dark"] .dropzone-icon,
+html[data-theme="dark"] .selected-file-icon,
+html[data-theme="dark"] .resume-selected-pill,
+html[data-theme="dark"] .ats-metric-icon.purple,
+html[data-theme="dark"] .suggestion-card > span,
+html[data-theme="dark"] .suggestion-number,
+html[data-theme="dark"] .history-view-button.active {
+  background: var(--prepai-tint-purple-bg);
+  border-color: var(--prepai-tint-purple-border);
+  color: var(--prepai-tint-purple-fg);
+}
+
+html[data-theme="dark"] .score-circle::before {
+  background: var(--prepai-bg-surface);
+}
+
+html[data-theme="dark"] .metric-progress,
+html[data-theme="dark"] .resume-upload-progress-track {
+  background: var(--prepai-bg-surface-muted);
+}
+
+html[data-theme="dark"] .resume-form-field select,
+html[data-theme="dark"] .resume-form-field textarea,
+html[data-theme="dark"] .resume-icon-refresh,
+html[data-theme="dark"] .resume-cancel-btn,
+html[data-theme="dark"] .history-view-button,
+html[data-theme="dark"] .history-action {
+  background: var(--prepai-bg-input);
+  border-color: var(--prepai-border-default);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .resume-history-table th {
+  background: var(--prepai-bg-surface-subtle);
+  color: var(--prepai-text-muted);
+  border-bottom-color: var(--prepai-border-default);
+}
+
+html[data-theme="dark"] .resume-history-table td {
+  color: var(--prepai-text-secondary);
+  border-bottom-color: var(--prepai-border-subtle);
+}
+
+html[data-theme="dark"] .resume-history-table tr.viewing-row td {
+  background: var(--prepai-accent-soft);
+}
+
+html[data-theme="dark"] .skill-tags.matched span,
+html[data-theme="dark"] .resume-alert-success,
+html[data-theme="dark"] .resume-feedback-list li.good,
+html[data-theme="dark"] .section-analysis-item strong.good,
+html[data-theme="dark"] .score-status,
+html[data-theme="dark"] .history-status.good {
+  background: var(--prepai-tint-green-bg);
+  border-color: var(--prepai-tint-green-border);
+  color: var(--prepai-tint-green-fg);
+}
+
+html[data-theme="dark"] .skill-tags.missing span,
+html[data-theme="dark"] .resume-feedback-list li.warn,
+html[data-theme="dark"] .section-analysis-item strong.warning,
+html[data-theme="dark"] .history-status.warning {
+  background: var(--prepai-tint-orange-bg);
+  border-color: var(--prepai-tint-orange-border);
+  color: var(--prepai-tint-orange-fg);
+}
+
+html[data-theme="dark"] .resume-alert-error,
+html[data-theme="dark"] .resume-delete-btn,
+html[data-theme="dark"] .char-count-error {
+  background: var(--prepai-tint-red-bg);
+  border-color: var(--prepai-tint-red-border);
+  color: var(--prepai-tint-red-fg);
+}
+
+html[data-theme="dark"] .resume-delete-btn {
+  background: var(--prepai-bg-surface);
+}
+
+html[data-theme="dark"] .resume-retry-btn,
+html[data-theme="dark"] .resume-disclaimer-banner {
+  background: var(--prepai-bg-surface-subtle);
+  border-color: var(--prepai-border-default);
+  color: var(--prepai-text-secondary);
+}
+
+/* =========================================================
+   CODING PRACTICE
+   ========================================================= */
+html[data-theme="dark"] .coding-content {
+  background: var(--prepai-bg-page);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .coding-page-heading h1,
+html[data-theme="dark"] .coding-stat-card > strong,
+html[data-theme="dark"] .coding-section-heading h2,
+html[data-theme="dark"] .coding-selected-heading h2,
+html[data-theme="dark"] .problem-item-top strong,
+html[data-theme="dark"] .coding-description h3,
+html[data-theme="dark"] .coding-output-panel h3,
+html[data-theme="dark"] .coding-example strong,
+html[data-theme="dark"] .coding-io-box strong,
+html[data-theme="dark"] .coding-constraints-box strong,
+html[data-theme="dark"] .coding-case-title,
+html[data-theme="dark"] .coding-run-cases > strong,
+html[data-theme="dark"] .coding-history-top strong,
+html[data-theme="dark"] .coding-bottom-note strong,
+html[data-theme="dark"] .coding-streak strong,
+html[data-theme="dark"] .coding-diag-block strong {
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .coding-page-heading p,
+html[data-theme="dark"] .coding-stat-card > span,
+html[data-theme="dark"] .coding-stat-card small,
+html[data-theme="dark"] .coding-section-heading p,
+html[data-theme="dark"] .coding-description > p,
+html[data-theme="dark"] .coding-description-text,
+html[data-theme="dark"] .coding-example p,
+html[data-theme="dark"] .coding-io-box p,
+html[data-theme="dark"] .coding-constraints-box p,
+html[data-theme="dark"] .coding-output-panel > p,
+html[data-theme="dark"] .coding-muted-note,
+html[data-theme="dark"] .coding-history-meta,
+html[data-theme="dark"] .coding-history-diag,
+html[data-theme="dark"] .coding-bottom-note span,
+html[data-theme="dark"] .coding-streak span,
+html[data-theme="dark"] .coding-char-count,
+html[data-theme="dark"] .coding-empty,
+html[data-theme="dark"] .coding-state-box {
+  color: var(--prepai-text-muted);
+}
+
+html[data-theme="dark"] .coding-stat-card,
+html[data-theme="dark"] .coding-problem-panel,
+html[data-theme="dark"] .coding-editor-panel,
+html[data-theme="dark"] .coding-submissions-panel,
+html[data-theme="dark"] .coding-bottom-note {
+  background: var(--prepai-bg-surface);
+  border-color: var(--prepai-border-default);
+  box-shadow: var(--prepai-shadow-card);
+}
+
+html[data-theme="dark"] .coding-problem-item,
+html[data-theme="dark"] .coding-example,
+html[data-theme="dark"] .coding-io-box,
+html[data-theme="dark"] .coding-constraints-box,
+html[data-theme="dark"] .coding-visible-case-card,
+html[data-theme="dark"] .coding-output-panel,
+html[data-theme="dark"] .coding-result-card,
+html[data-theme="dark"] .coding-run-case-item,
+html[data-theme="dark"] .coding-history-item,
+html[data-theme="dark"] .coding-state-box,
+html[data-theme="dark"] .coding-demo-note {
+  background: var(--prepai-bg-surface-subtle);
+  border-color: var(--prepai-border-default);
+}
+
+html[data-theme="dark"] .coding-problem-item:hover,
+html[data-theme="dark"] .coding-problem-item.selected {
+  background: var(--prepai-accent-soft);
+  border-color: var(--prepai-accent);
+}
+
+html[data-theme="dark"] .coding-filter-search,
+html[data-theme="dark"] .coding-filter-row select,
+html[data-theme="dark"] .coding-language-control select,
+html[data-theme="dark"] .coding-custom-input-box,
+html[data-theme="dark"] .reset-code-button,
+html[data-theme="dark"] .coding-custom-input-toggle,
+html[data-theme="dark"] .coding-tabs button,
+html[data-theme="dark"] .coding-history-filter-pills button {
+  background: var(--prepai-bg-input);
+  border-color: var(--prepai-border-default);
+  color: var(--prepai-text-secondary);
+}
+
+html[data-theme="dark"] .coding-filter-search input {
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .coding-tabs button.active,
+html[data-theme="dark"] .coding-history-filter-pills button.active,
+html[data-theme="dark"] .coding-streak,
+html[data-theme="dark"] .coding-stat-icon.purple,
+html[data-theme="dark"] .coding-section-heading > span,
+html[data-theme="dark"] .coding-topic-label {
+  background: var(--prepai-tint-purple-bg);
+  border-color: var(--prepai-tint-purple-border);
+  color: var(--prepai-tint-purple-fg);
+}
+
+html[data-theme="dark"] .coding-example code,
+html[data-theme="dark"] .coding-case-pair code,
+html[data-theme="dark"] .coding-run-case-grid code,
+html[data-theme="dark"] .coding-output-panel pre,
+html[data-theme="dark"] .coding-diag-block pre {
+  background: var(--prepai-bg-input);
+  border-color: var(--prepai-border-default);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .coding-editor {
+  border-color: var(--prepai-border-strong);
+  background: #0d1220;
+}
+
+html[data-theme="dark"] .editor-gutter {
+  background: #12192b;
+  color: var(--prepai-text-faint);
+}
+
+html[data-theme="dark"] .coding-editor textarea {
+  color: #eef2ff;
+}
+
+html[data-theme="dark"] .coding-status-badge.accepted,
+html[data-theme="dark"] .coding-solved-badge,
+html[data-theme="dark"] .difficulty.easy,
+html[data-theme="dark"] .coding-run-case-item.passed {
+  background: var(--prepai-tint-green-bg);
+  border-color: var(--prepai-tint-green-border);
+  color: var(--prepai-tint-green-fg);
+}
+
+html[data-theme="dark"] .difficulty.medium,
+html[data-theme="dark"] .coding-status-badge.pending {
+  background: var(--prepai-tint-orange-bg);
+  border-color: var(--prepai-tint-orange-border);
+  color: var(--prepai-tint-orange-fg);
+}
+
+html[data-theme="dark"] .difficulty.hard,
+html[data-theme="dark"] .coding-status-badge.wrong-answer,
+html[data-theme="dark"] .coding-status-badge.error,
+html[data-theme="dark"] .coding-run-case-item.failed,
+html[data-theme="dark"] .coding-alert,
+html[data-theme="dark"] .coding-diag-block.error pre {
+  background: var(--prepai-tint-red-bg);
+  border-color: var(--prepai-tint-red-border);
+  color: var(--prepai-tint-red-fg);
+}
+
+html[data-theme="dark"] .coding-retry-btn {
+  background: var(--prepai-bg-surface);
+  border-color: var(--prepai-tint-red-border);
+  color: var(--prepai-tint-red-fg);
+}
+
+/* =========================================================
+   APTITUDE TESTS (Catalog, Runner, Review, Modal)
+   ========================================================= */
+html[data-theme="dark"] .aptitude-content {
+  background: var(--prepai-bg-page);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .aptitude-heading h1,
+html[data-theme="dark"] .aptitude-stat-card > strong,
+html[data-theme="dark"] .aptitude-section-heading h2,
+html[data-theme="dark"] .aptitude-category-card strong,
+html[data-theme="dark"] .aptitude-test-card h3,
+html[data-theme="dark"] .aptitude-selected-panel h3,
+html[data-theme="dark"] .aptitude-history-card h3,
+html[data-theme="dark"] .aptitude-history-score strong,
+html[data-theme="dark"] .aptitude-runner-title-group h1,
+html[data-theme="dark"] .aptitude-timer-pill strong,
+html[data-theme="dark"] .aptitude-question-prompt,
+html[data-theme="dark"] .aptitude-option-text,
+html[data-theme="dark"] .aptitude-confirm-modal h2,
+html[data-theme="dark"] .aptitude-submit-summary strong,
+html[data-theme="dark"] .aptitude-explanation-box strong,
+html[data-theme="dark"] .aptitude-readiness strong {
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .aptitude-heading p,
+html[data-theme="dark"] .aptitude-stat-card > span,
+html[data-theme="dark"] .aptitude-section-heading p,
+html[data-theme="dark"] .aptitude-category-card span,
+html[data-theme="dark"] .aptitude-test-card > p,
+html[data-theme="dark"] .aptitude-test-meta span,
+html[data-theme="dark"] .aptitude-selected-panel p,
+html[data-theme="dark"] .aptitude-history-meta span,
+html[data-theme="dark"] .aptitude-history-score span,
+html[data-theme="dark"] .aptitude-legacy-note,
+html[data-theme="dark"] .aptitude-state-box p,
+html[data-theme="dark"] .aptitude-runner-title-group p,
+html[data-theme="dark"] .aptitude-runner-counts span,
+html[data-theme="dark"] .aptitude-runner-footer-hint,
+html[data-theme="dark"] .aptitude-confirm-modal p,
+html[data-theme="dark"] .aptitude-submit-summary span,
+html[data-theme="dark"] .aptitude-explanation-box p,
+html[data-theme="dark"] .aptitude-readiness span {
+  color: var(--prepai-text-muted);
+}
+
+html[data-theme="dark"] .aptitude-stat-card,
+html[data-theme="dark"] .aptitude-category-card,
+html[data-theme="dark"] .aptitude-test-card,
+html[data-theme="dark"] .aptitude-selected-panel,
+html[data-theme="dark"] .aptitude-history-card,
+html[data-theme="dark"] .aptitude-runner-header,
+html[data-theme="dark"] .aptitude-runner-progress-card,
+html[data-theme="dark"] .aptitude-question-card,
+html[data-theme="dark"] .aptitude-runner-footer,
+html[data-theme="dark"] .aptitude-confirm-modal {
+  background: var(--prepai-bg-surface);
+  border-color: var(--prepai-border-default);
+  box-shadow: var(--prepai-shadow-card);
+}
+
+html[data-theme="dark"] .aptitude-confirm-modal {
+  box-shadow: var(--prepai-shadow-modal);
+}
+
+html[data-theme="dark"] .aptitude-modal-backdrop {
+  background: var(--prepai-backdrop);
+}
+
+html[data-theme="dark"] .aptitude-filter-search,
+html[data-theme="dark"] .aptitude-filters select,
+html[data-theme="dark"] .aptitude-view-button,
+html[data-theme="dark"] .aptitude-previous,
+html[data-theme="dark"] .aptitude-refresh-icon-btn,
+html[data-theme="dark"] .aptitude-leave-btn,
+html[data-theme="dark"] .aptitude-palette-item,
+html[data-theme="dark"] .aptitude-option-btn,
+html[data-theme="dark"] .aptitude-review-option,
+html[data-theme="dark"] .aptitude-review-filter-btn,
+html[data-theme="dark"] .aptitude-submit-summary > div,
+html[data-theme="dark"] .aptitude-state-box {
+  background: var(--prepai-bg-surface-subtle);
+  border-color: var(--prepai-border-default);
+  color: var(--prepai-text-secondary);
+}
+
+html[data-theme="dark"] .aptitude-filter-search input {
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .aptitude-category-card:hover,
+html[data-theme="dark"] .aptitude-category-card.selected,
+html[data-theme="dark"] .aptitude-test-card:hover,
+html[data-theme="dark"] .aptitude-test-card.selected,
+html[data-theme="dark"] .aptitude-option-btn:hover:not(:disabled),
+html[data-theme="dark"] .aptitude-option-btn.chosen,
+html[data-theme="dark"] .aptitude-palette-item.current,
+html[data-theme="dark"] .aptitude-review-filter-btn.active {
+  background: var(--prepai-accent-soft);
+  border-color: var(--prepai-accent);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .aptitude-option-key {
+  background: var(--prepai-bg-surface);
+  border-color: var(--prepai-border-strong);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .aptitude-option-btn.chosen .aptitude-option-key {
+  background: var(--prepai-accent);
+  border-color: var(--prepai-accent);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .aptitude-runner-progress-track {
+  background: var(--prepai-bg-surface-muted);
+}
+
+html[data-theme="dark"] .aptitude-readiness,
+html[data-theme="dark"] .aptitude-selected-icon,
+html[data-theme="dark"] .aptitude-category-pill.purple,
+html[data-theme="dark"] .aptitude-count,
+html[data-theme="dark"] .aptitude-clear-chip,
+html[data-theme="dark"] .aptitude-info-banner,
+html[data-theme="dark"] .aptitude-alert-info,
+html[data-theme="dark"] .aptitude-explanation-box {
+  background: var(--prepai-tint-purple-bg);
+  border-color: var(--prepai-tint-purple-border);
+  color: var(--prepai-tint-purple-fg);
+}
+
+html[data-theme="dark"] .aptitude-alert,
+html[data-theme="dark"] .aptitude-expired-banner,
+html[data-theme="dark"] .aptitude-timer-pill.expired,
+html[data-theme="dark"] .aptitude-review-option.incorrect,
+html[data-theme="dark"] .aptitude-review-badge.incorrect,
+html[data-theme="dark"] .aptitude-palette-item.review-incorrect {
+  background: var(--prepai-tint-red-bg);
+  border-color: var(--prepai-tint-red-border);
+  color: var(--prepai-tint-red-fg);
+}
+
+html[data-theme="dark"] .aptitude-timer-pill.warning,
+html[data-theme="dark"] .aptitude-review-badge.unanswered,
+html[data-theme="dark"] .aptitude-record-badge.legacy {
+  background: var(--prepai-tint-orange-bg);
+  border-color: var(--prepai-tint-orange-border);
+  color: var(--prepai-tint-orange-fg);
+}
+
+html[data-theme="dark"] .aptitude-review-option.correct,
+html[data-theme="dark"] .aptitude-review-badge.correct,
+html[data-theme="dark"] .aptitude-palette-item.review-correct,
+html[data-theme="dark"] .aptitude-palette-item.answered {
+  background: var(--prepai-tint-green-bg);
+  border-color: var(--prepai-tint-green-border);
+  color: var(--prepai-tint-green-fg);
+}
+
+html[data-theme="dark"] .aptitude-retry-btn {
+  background: var(--prepai-bg-surface);
+  border-color: var(--prepai-tint-red-border);
+  color: var(--prepai-tint-red-fg);
+}
+
+/* =========================================================
+   MOCK INTERVIEW
+   ========================================================= */
+html[data-theme="dark"] .mock-page {
+  background: var(--prepai-bg-page);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .mock-heading h1,
+html[data-theme="dark"] .mock-result h1,
+html[data-theme="dark"] .mock-stat-card > strong,
+html[data-theme="dark"] .mock-section-title h2,
+html[data-theme="dark"] .mock-info-card h2,
+html[data-theme="dark"] .mock-session-summary strong,
+html[data-theme="dark"] .mock-history-title h2,
+html[data-theme="dark"] .mock-empty-state strong,
+html[data-theme="dark"] .mock-history-top strong,
+html[data-theme="dark"] .mock-history-score strong,
+html[data-theme="dark"] .mock-detail-banner h2,
+html[data-theme="dark"] .mock-detail-meta-grid strong,
+html[data-theme="dark"] .mock-detail-questions h3,
+html[data-theme="dark"] .mock-detail-question-item h4,
+html[data-theme="dark"] .mock-tips-card strong,
+html[data-theme="dark"] .mock-interviewer-panel h2,
+html[data-theme="dark"] .mock-interview-details strong,
+html[data-theme="dark"] .mock-question-panel h2,
+html[data-theme="dark"] .mock-result-grid strong,
+html[data-theme="dark"] .mock-result-answers h2,
+html[data-theme="dark"] .mock-result-answer strong,
+html[data-theme="dark"] .mock-field label,
+html[data-theme="dark"] .mock-answer-label {
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .mock-heading p,
+html[data-theme="dark"] .mock-result > p,
+html[data-theme="dark"] .mock-stat-card > span,
+html[data-theme="dark"] .mock-stat-card > small,
+html[data-theme="dark"] .mock-section-title p,
+html[data-theme="dark"] .mock-info-card > p,
+html[data-theme="dark"] .mock-session-summary span,
+html[data-theme="dark"] .mock-history-title p,
+html[data-theme="dark"] .mock-empty-state,
+html[data-theme="dark"] .mock-history-meta,
+html[data-theme="dark"] .mock-history-date,
+html[data-theme="dark"] .mock-history-score span,
+html[data-theme="dark"] .mock-detail-banner p,
+html[data-theme="dark"] .mock-detail-meta-grid span,
+html[data-theme="dark"] .mock-overall-feedback p,
+html[data-theme="dark"] .mock-detail-field span,
+html[data-theme="dark"] .mock-detail-field p,
+html[data-theme="dark"] .mock-benefit span,
+html[data-theme="dark"] .mock-tips-card p,
+html[data-theme="dark"] .mock-interviewer-panel > p,
+html[data-theme="dark"] .mock-interview-details span,
+html[data-theme="dark"] .mock-question-help,
+html[data-theme="dark"] .mock-answer-tools > span,
+html[data-theme="dark"] .mock-char-counter,
+html[data-theme="dark"] .mock-min-answer-hint,
+html[data-theme="dark"] .mock-result-grid span,
+html[data-theme="dark"] .mock-result-note p,
+html[data-theme="dark"] .mock-result-answer p {
+  color: var(--prepai-text-muted);
+}
+
+html[data-theme="dark"] .mock-topbar,
+html[data-theme="dark"] .mock-stat-card,
+html[data-theme="dark"] .mock-setup-card,
+html[data-theme="dark"] .mock-info-card,
+html[data-theme="dark"] .mock-tips-card,
+html[data-theme="dark"] .mock-session,
+html[data-theme="dark"] .mock-result,
+html[data-theme="dark"] .mock-history-card,
+html[data-theme="dark"] .mock-session-detail-card,
+html[data-theme="dark"] .mock-interviewer-panel,
+html[data-theme="dark"] .mock-question-panel {
+  background: var(--prepai-bg-surface);
+  border-color: var(--prepai-border-default);
+  box-shadow: var(--prepai-shadow-card);
+}
+
+html[data-theme="dark"] .mock-session-summary,
+html[data-theme="dark"] .mock-history-item,
+html[data-theme="dark"] .mock-detail-meta-grid > div,
+html[data-theme="dark"] .mock-overall-feedback,
+html[data-theme="dark"] .mock-detail-question-item,
+html[data-theme="dark"] .mock-interview-details > div,
+html[data-theme="dark"] .mock-result-grid > div,
+html[data-theme="dark"] .mock-result-answer,
+html[data-theme="dark"] .mock-empty-state,
+html[data-theme="dark"] .mock-info-note,
+html[data-theme="dark"] .mock-disclaimer {
+  background: var(--prepai-bg-surface-subtle);
+  border-color: var(--prepai-border-default);
+}
+
+html[data-theme="dark"] .mock-field select,
+html[data-theme="dark"] .mock-field input,
+html[data-theme="dark"] .mock-question-panel textarea,
+html[data-theme="dark"] .mock-refresh-button,
+html[data-theme="dark"] .mock-view-session-button,
+html[data-theme="dark"] .mock-back-button,
+html[data-theme="dark"] .mock-previous-button,
+html[data-theme="dark"] .mock-question-pill,
+html[data-theme="dark"] .mock-record-button {
+  background: var(--prepai-bg-input);
+  border-color: var(--prepai-border-default);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .mock-question-pill.active,
+html[data-theme="dark"] .mock-heading-badge,
+html[data-theme="dark"] .mock-question-badge,
+html[data-theme="dark"] .mock-alert-info {
+  background: var(--prepai-tint-purple-bg);
+  border-color: var(--prepai-tint-purple-border);
+  color: var(--prepai-tint-purple-fg);
+}
+
+html[data-theme="dark"] .mock-progress-track {
+  background: var(--prepai-bg-surface-muted);
+}
+
+html[data-theme="dark"] .mock-status-pill.completed,
+html[data-theme="dark"] .mock-question-pill.answered,
+html[data-theme="dark"] .mock-result-note {
+  background: var(--prepai-tint-green-bg);
+  border-color: var(--prepai-tint-green-border);
+  color: var(--prepai-tint-green-fg);
+}
+
+html[data-theme="dark"] .mock-status-pill.in-progress,
+html[data-theme="dark"] .mock-status-pill.pending,
+html[data-theme="dark"] .mock-alert-warning,
+html[data-theme="dark"] .mock-timer-badge.warning,
+html[data-theme="dark"] .mock-confirm-banner {
+  background: var(--prepai-tint-orange-bg);
+  border-color: var(--prepai-tint-orange-border);
+  color: var(--prepai-tint-orange-fg);
+}
+
+html[data-theme="dark"] .mock-alert-error,
+html[data-theme="dark"] .mock-timer-badge.expired,
+html[data-theme="dark"] .mock-record-button.recording {
+  background: var(--prepai-tint-red-bg);
+  border-color: var(--prepai-tint-red-border);
+  color: var(--prepai-tint-red-fg);
+}
+
+/* =========================================================
+   SETTINGS
+   ========================================================= */
+html[data-theme="dark"] .settings-page {
+  background: var(--prepai-bg-page);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .settings-sidebar,
+html[data-theme="dark"] .settings-main {
+  background: var(--prepai-bg-surface);
+  border-color: var(--prepai-border-default);
+  box-shadow: var(--prepai-shadow-card);
+}
+
+html[data-theme="dark"] .settings-page-header h1,
+html[data-theme="dark"] .settings-section-heading h2,
+html[data-theme="dark"] .settings-avatar-area h3,
+html[data-theme="dark"] .settings-info-card h3,
+html[data-theme="dark"] .settings-preference-row h3,
+html[data-theme="dark"] .settings-theme-card h3,
+html[data-theme="dark"] .settings-field label {
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .settings-page-header p,
+html[data-theme="dark"] .settings-section-heading p,
+html[data-theme="dark"] .settings-sidebar h2,
+html[data-theme="dark"] .settings-sidebar h3,
+html[data-theme="dark"] .settings-avatar-area p,
+html[data-theme="dark"] .settings-info-card p,
+html[data-theme="dark"] .settings-preference-row p,
+html[data-theme="dark"] .settings-theme-card p,
+html[data-theme="dark"] .settings-helper-text {
+  color: var(--prepai-text-muted);
+}
+
+html[data-theme="dark"] .settings-nav-item {
+  color: var(--prepai-text-secondary);
+}
+
+html[data-theme="dark"] .settings-nav-item:hover,
+html[data-theme="dark"] .settings-nav-item.active {
+  background: var(--prepai-accent-soft);
+  color: var(--prepai-accent-text);
+}
+
+html[data-theme="dark"] .settings-avatar-area,
+html[data-theme="dark"] .settings-info-card,
+html[data-theme="dark"] .settings-theme-card {
+  background: var(--prepai-bg-surface-subtle);
+  border-color: var(--prepai-border-default);
+}
+
+html[data-theme="dark"] .settings-theme-card.selected {
+  background: var(--prepai-accent-soft);
+  border-color: var(--prepai-accent);
+}
+
+html[data-theme="dark"] .settings-field input,
+html[data-theme="dark"] .settings-field textarea,
+html[data-theme="dark"] .settings-cancel-btn,
+html[data-theme="dark"] .settings-outline-btn {
+  background: var(--prepai-bg-input);
+  border-color: var(--prepai-border-default);
+  color: var(--prepai-text-primary);
+}
+
+html[data-theme="dark"] .settings-field input[readonly] {
+  background: var(--prepai-bg-input-readonly);
+  color: var(--prepai-text-muted);
+}
+
+html[data-theme="dark"] .settings-preference-row,
+html[data-theme="dark"] .settings-actions {
+  border-color: var(--prepai-border-subtle);
+}
+
+html[data-theme="dark"] .settings-toggle {
+  background: var(--prepai-border-strong);
+}
+
+html[data-theme="dark"] .settings-note,
+html[data-theme="dark"] .settings-header-icon,
+html[data-theme="dark"] .settings-info-icon {
+  background: var(--prepai-tint-purple-bg);
+  color: var(--prepai-tint-purple-fg);
+}
+
+html[data-theme="dark"] .settings-security-banner,
+html[data-theme="dark"] .settings-message.success,
+html[data-theme="dark"] .settings-status {
+  background: var(--prepai-tint-green-bg);
+  border-color: var(--prepai-tint-green-border);
+  color: var(--prepai-tint-green-fg);
+}
+
+html[data-theme="dark"] .settings-security-banner p {
+  color: var(--prepai-text-secondary);
+}
+
+html[data-theme="dark"] .settings-message.info {
+  background: var(--prepai-tint-blue-bg);
+  border-color: var(--prepai-tint-blue-border);
+  color: var(--prepai-tint-blue-fg);
+}
+
+html[data-theme="dark"] .settings-message.error {
+  background: var(--prepai-tint-red-bg);
+  border-color: var(--prepai-tint-red-border);
+  color: var(--prepai-tint-red-fg);
+}
+
+html[data-theme="dark"] .settings-field-error {
+  color: var(--prepai-tint-red-fg);
+}
+
+html[data-theme="dark"] .settings-retry-btn {
+  background: var(--prepai-bg-surface);
+  border-color: var(--prepai-tint-red-border);
+  color: var(--prepai-tint-red-fg);
+}
+
+html[data-theme="dark"] .settings-status.unsupported {
+  background: var(--prepai-bg-surface-muted);
+  color: var(--prepai-text-muted);
+}

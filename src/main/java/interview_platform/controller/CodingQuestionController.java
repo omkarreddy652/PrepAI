@@ -94,10 +94,20 @@ public class CodingQuestionController {
         response.setTitle(question.getTitle());
         response.setDescription(question.getDescription());
         response.setDifficulty(question.getDifficulty());
-        response.setCategory(question.getCategory());
+
+        String effectiveCategory = (question.getCategory() != null && !question.getCategory().isBlank())
+                ? question.getCategory().trim()
+                : (question.getTopic() != null ? question.getTopic().trim() : "");
+        response.setCategory(effectiveCategory);
+
         response.setInputFormat(question.getInputFormat());
         response.setOutputFormat(question.getOutputFormat());
-        response.setConstraints(question.getConstraints());
+
+        String effectiveConstraints = (question.getConstraints() != null && !question.getConstraints().isBlank())
+                ? question.getConstraints()
+                : question.getConstraintsText();
+        response.setConstraints(effectiveConstraints);
+
         response.setSampleInput(question.getSampleInput());
         response.setSampleOutput(question.getSampleOutput());
 

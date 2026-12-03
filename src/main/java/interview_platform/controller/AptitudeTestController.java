@@ -1,14 +1,20 @@
-
 package interview_platform.controller;
 
-import interview_platform.entity.AptitudeTest;
+import interview_platform.dto.AptitudeAttemptResponse;
+import interview_platform.dto.AptitudeAttemptSubmitRequest;
+import interview_platform.dto.AptitudeQuestionResponse;
+import interview_platform.dto.AptitudeResultResponse;
+import interview_platform.dto.AptitudeSubmissionResponse;
+import interview_platform.dto.AptitudeTestSubmitRequest;
 import interview_platform.entity.AptitudeQuestion;
-
-import interview_platform.service.AptitudeTestService;
+import interview_platform.entity.AptitudeTest;
 import interview_platform.service.AptitudeQuestionService;
 import interview_platform.service.AptitudeTestResultService;
-
+import interview_platform.service.AptitudeTestService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -37,7 +43,6 @@ public class AptitudeTestController {
     // Get all aptitude tests
     @GetMapping("/tests")
     public ResponseEntity<List<Map<String, Object>>> getAllTests() {
-
         List<Map<String, Object>> tests = testService.getAllTests()
                 .stream()
                 .map(this::toSafeTestResponse)
@@ -48,14 +53,18 @@ public class AptitudeTestController {
 
     // Get aptitude test by ID
     @GetMapping("/tests/{testId}")
-    public ResponseEntity<?> getTestById(
+    public ResponseEntity<Map<String, Object>> getTestById(
             @PathVariable Integer testId) {
 
-        return testService.getTestById(testId)
-                .<ResponseEntity<?>>map(
-                        test -> ResponseEntity.ok(
-                                toSafeTestResponse(test)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        if (testId == null || testId <= 0) {
+            throw new IllegalArgumentException("Test ID must be a positive integer.");
+        }
+
+        AptitudeTest test = testService.getTestById(testId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Aptitude test not found."));
+
+        return ResponseEntity.ok(toSafeTestResponse(test));
     }
 
     // Get tests by category
@@ -63,7 +72,11 @@ public class AptitudeTestController {
     public ResponseEntity<List<Map<String, Object>>> getTestsByCategory(
             @PathVariable String category) {
 
-        List<Map<String, Object>> tests = testService.getTestsByCategory(category)
+        if (category == null || category.isBlank()) {
+            throw new IllegalArgumentException("Category is required.");
+        }
+
+        List<Map<String, Object>> tests = testService.getTestsByCategory(category.trim())
                 .stream()
                 .map(this::toSafeTestResponse)
                 .toList();
@@ -71,101 +84,112 @@ public class AptitudeTestController {
         return ResponseEntity.ok(tests);
     }
 
-    // Get questions for a test
+    // Get safe questions for a test without exposing answers or explanations
     @GetMapping("/tests/{testId}/questions")
-    public ResponseEntity<?> getQuestions(
+    public ResponseEntity<List<AptitudeQuestionResponse>> getQuestions(
             @PathVariable Integer testId,
             @RequestParam(required = false) String difficulty) {
 
-        try {
-            List<AptitudeQuestion> questions;
-
-            if (difficulty == null || difficulty.isBlank()) {
-                questions = questionService.getQuestionsByTestId(testId);
-            } else {
-                questions = questionService.getQuestionsByDifficulty(
-                        testId, difficulty);
-            }
-
-            List<Map<String, Object>> safeQuestions = questions.stream()
-                    .map(this::toSafeQuestionResponse)
-                    .toList();
-
-            return ResponseEntity.ok(safeQuestions);
-
-        } catch (IllegalArgumentException exception) {
-            return ResponseEntity.badRequest().body(
-                    Map.of("error", exception.getMessage()));
+        if (testId == null || testId <= 0) {
+            throw new IllegalArgumentException("Test ID must be a positive integer.");
         }
+
+        List<AptitudeQuestion> questions;
+        if (difficulty == null || difficulty.isBlank()) {
+            questions = questionService.getQuestionsByTestId(testId);
+        } else {
+            questions = questionService.getQuestionsByDifficulty(testId, difficulty.trim());
+        }
+
+        List<AptitudeQuestionResponse> safeQuestions = questions.stream()
+                .map(AptitudeTestResultService::toSafeQuestionResponse)
+                .toList();
+
+        return ResponseEntity.ok(safeQuestions);
     }
 
-    // Submit aptitude test and calculate score
-    @PostMapping("/tests/{testId}/submit")
-    public ResponseEntity<?> submitTest(
+    // Start a timed aptitude attempt
+    @PostMapping("/tests/{testId}/attempts")
+    public ResponseEntity<AptitudeAttemptResponse> startAttempt(
             @PathVariable Integer testId,
-            @RequestBody Map<Integer, String> answers,
             Authentication authentication) {
 
-        try {
-            if (authentication == null
-                    || !authentication.isAuthenticated()) {
-                return ResponseEntity.status(401).body(
-                        Map.of("error",
-                                "Please log in to submit the test."));
-            }
+        String email = requireAuthenticatedEmail(authentication);
+        AptitudeAttemptResponse response = resultService.startAttempt(testId, email);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
 
-            String email = authentication.getName();
+    // Retrieve an active or past attempt owned by the authenticated user
+    @GetMapping("/attempts/{attemptId}")
+    public ResponseEntity<AptitudeAttemptResponse> getAttempt(
+            @PathVariable String attemptId,
+            Authentication authentication) {
 
-            var result = resultService.submitTest(
-                    testId, email, answers);
+        String email = requireAuthenticatedEmail(authentication);
+        AptitudeAttemptResponse response = resultService.getAttempt(attemptId, email);
+        return ResponseEntity.ok(response);
+    }
 
-            Map<String, Object> response = new LinkedHashMap<>();
+    // Submit an aptitude attempt by attempt ID
+    @PostMapping("/attempts/{attemptId}/submit")
+    public ResponseEntity<AptitudeSubmissionResponse> submitAttempt(
+            @PathVariable String attemptId,
+            @Valid @RequestBody AptitudeAttemptSubmitRequest request,
+            Authentication authentication) {
 
-            response.put("message", "Test submitted successfully.");
-            response.put("resultId", result.getResultId());
-            response.put("testId", testId);
-            response.put("totalQuestions", result.getTotalQuestions());
-            response.put("correctAnswers", result.getCorrectAnswers());
-            response.put("score", result.getScore());
-            response.put("completedAt", result.getCompletedAt());
+        String email = requireAuthenticatedEmail(authentication);
+        boolean timedOut = Boolean.TRUE.equals(request.getTimedOut());
 
-            return ResponseEntity.ok(response);
+        AptitudeSubmissionResponse response = resultService.submitAttempt(
+                attemptId,
+                null,
+                email,
+                request.getAnswers(),
+                timedOut);
 
-        } catch (IllegalArgumentException exception) {
-            return ResponseEntity.badRequest().body(
-                    Map.of("error", exception.getMessage()));
-        }
+        return ResponseEntity.ok(response);
+    }
+
+    // Submit an aptitude attempt under the test-scoped route
+    @PostMapping("/tests/{testId}/submit")
+    public ResponseEntity<AptitudeSubmissionResponse> submitTest(
+            @PathVariable Integer testId,
+            @Valid @RequestBody AptitudeTestSubmitRequest request,
+            Authentication authentication) {
+
+        String email = requireAuthenticatedEmail(authentication);
+        boolean timedOut = Boolean.TRUE.equals(request.getTimedOut());
+
+        AptitudeSubmissionResponse response = resultService.submitAttempt(
+                request.getAttemptId(),
+                testId,
+                email,
+                request.getAnswers(),
+                timedOut);
+
+        return ResponseEntity.ok(response);
     }
 
     // Get aptitude test result history for logged-in student
     @GetMapping("/results")
-    public ResponseEntity<?> getStudentResults(
+    public ResponseEntity<List<AptitudeResultResponse>> getStudentResults(
             Authentication authentication) {
 
-        try {
-            if (authentication == null
-                    || !authentication.isAuthenticated()) {
-                return ResponseEntity.status(401).body(
-                        Map.of("error", "Please log in to view results."));
-            }
+        String email = requireAuthenticatedEmail(authentication);
+        List<AptitudeResultResponse> results = resultService.getStudentResultsByEmail(email);
+        return ResponseEntity.ok(results);
+    }
 
-            String email = authentication.getName();
-
-            List<Map<String, Object>> results = resultService.getStudentResultsByEmail(email);
-
-            return ResponseEntity.ok(results);
-
-        } catch (IllegalArgumentException exception) {
-            return ResponseEntity.badRequest().body(
-                    Map.of("error", exception.getMessage()));
+    private String requireAuthenticatedEmail(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new InsufficientAuthenticationException("Authentication is required.");
         }
+        return authentication.getName();
     }
 
     // Safe test response without exposing unnecessary information
     private Map<String, Object> toSafeTestResponse(AptitudeTest test) {
-
         Map<String, Object> response = new LinkedHashMap<>();
-
         response.put("testId", test.getTestId());
         response.put("title", test.getTitle());
         response.put("description", test.getDescription());
@@ -173,24 +197,6 @@ public class AptitudeTestController {
         response.put("totalQuestions", test.getTotalQuestions());
         response.put("durationMinutes", test.getDurationMinutes());
         response.put("createdAt", test.getCreatedAt());
-
-        return response;
-    }
-
-    // Safe question response without revealing correct answers
-    private Map<String, Object> toSafeQuestionResponse(
-            AptitudeQuestion question) {
-
-        Map<String, Object> response = new LinkedHashMap<>();
-
-        response.put("questionId", question.getQuestionId());
-        response.put("questionText", question.getQuestionText());
-        response.put("optionA", question.getOptionA());
-        response.put("optionB", question.getOptionB());
-        response.put("optionC", question.getOptionC());
-        response.put("optionD", question.getOptionD());
-        response.put("difficulty", question.getDifficulty());
-
         return response;
     }
 }

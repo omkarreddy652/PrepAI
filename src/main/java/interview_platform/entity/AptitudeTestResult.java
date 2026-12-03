@@ -22,6 +22,10 @@ public class AptitudeTestResult {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "attempt_id", unique = true)
+    private AptitudeAttempt attempt;
+
     @Column(name = "total_questions", nullable = false)
     private Integer totalQuestions;
 
@@ -95,5 +99,13 @@ public class AptitudeTestResult {
 
     public void setCompletedAt(LocalDateTime completedAt) {
         this.completedAt = completedAt;
+    }
+
+    public AptitudeAttempt getAttempt() {
+        return attempt;
+    }
+
+    public void setAttempt(AptitudeAttempt attempt) {
+        this.attempt = attempt;
     }
 }

@@ -9,7 +9,11 @@ import java.util.List;
 public interface AptitudeTestRepository
         extends JpaRepository<AptitudeTest, Integer> {
 
+    List<AptitudeTest> findAllByOrderByTestIdAsc();
+
     List<AptitudeTest> findByCategoryIgnoreCase(String category);
+
+    List<AptitudeTest> findByCategoryIgnoreCaseOrderByTestIdAsc(String category);
 
     List<AptitudeTest> findByOrderByCreatedAtDesc();
 }

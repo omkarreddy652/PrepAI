@@ -61,6 +61,7 @@
   box-shadow: 0 3px 12px rgba(30, 41, 80, 0.025);
 }
 
+.settings-sidebar h2,
 .settings-sidebar h3 {
   color: #a0a8ba;
   font-size: 10px;
@@ -424,6 +425,10 @@
 }
 
 .settings-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 15px;
   margin-top: 22px;
   border: 1px solid #e3d9ff;
@@ -431,6 +436,86 @@
   background: #f7f3ff;
   color: #7655ef;
   font-size: 12px;
+  line-height: 1.5;
+}
+
+.settings-message.success {
+  border-color: #bfe9d7;
+  background: #eefaf4;
+  color: #137956;
+}
+
+.settings-message.error {
+  border-color: #f5c6cb;
+  background: #fdf2f3;
+  color: #b42334;
+}
+
+.settings-message.info {
+  border-color: #dbe3f6;
+  background: #f4f7fd;
+  color: #3a4f7a;
+}
+
+.settings-field-error {
+  color: #c62828;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.settings-field .settings-input-invalid {
+  border-color: #e57373;
+}
+
+.settings-field input[readonly] {
+  background: #f5f7fb;
+  color: #65718b;
+  cursor: not-allowed;
+}
+
+.settings-helper-text {
+  color: #8791aa;
+  font-size: 11px;
+}
+
+.settings-retry-btn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid #e0a8b0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #b42334;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-retry-btn:hover:not(:disabled) {
+  background: #fff5f6;
+}
+
+.settings-status.unsupported {
+  background: #f0f2f7;
+  color: #69758f;
+}
+
+.settings-toggle:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.settings-theme-card[disabled] {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.settings-cancel-btn:disabled,
+.settings-save-btn:disabled,
+.settings-retry-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .settings-actions {
@@ -470,32 +555,11 @@
   box-shadow: 0 5px 13px rgba(104, 70, 220, 0.2);
 }
 
-.settings-dark {
-  background: #171b2d;
-  color: #f0f1fa;
-}
-
-.settings-dark .settings-sidebar,
-.settings-dark .settings-main {
-  background: #22273c;
-  border-color: #363c54;
-}
-
-.settings-dark .settings-section-heading p,
-.settings-dark .settings-preference-row p {
-  color: #a6aec3;
-}
-
-.settings-dark .settings-field label,
-.settings-dark .settings-preference-row h3 {
-  color: #e3e6f3;
-}
-
-.settings-dark .settings-field input,
-.settings-dark .settings-field textarea {
-  background: #191e30;
-  border-color: #3a4059;
-  color: white;
+.settings-preference-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 @media (max-width: 900px) {

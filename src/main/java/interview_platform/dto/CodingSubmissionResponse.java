@@ -11,6 +11,7 @@ public class CodingSubmissionResponse {
     private Integer passedTestCases;
     private Integer totalTestCases;
     private Double executionTime;
+    private String diagnostics;
     private LocalDateTime submittedAt;
 
     public CodingSubmissionResponse() {
@@ -70,6 +71,14 @@ public class CodingSubmissionResponse {
 
     public void setExecutionTime(Double executionTime) {
         this.executionTime = executionTime;
+    }
+
+    public String getDiagnostics() {
+        return diagnostics;
+    }
+
+    public void setDiagnostics(String diagnostics) {
+        this.diagnostics = diagnostics;
     }
 
     public LocalDateTime getSubmittedAt() {

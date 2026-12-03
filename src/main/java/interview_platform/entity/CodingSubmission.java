@@ -24,11 +24,17 @@ public class CodingSubmission {
     @Column(name = "programming_language", nullable = false, length = 30)
     private String programmingLanguage;
 
+    @Column(name = "language", length = 50, insertable = false, updatable = false)
+    private String legacyLanguage;
+
     @Column(name = "source_code", nullable = false, columnDefinition = "LONGTEXT")
     private String sourceCode;
 
     @Column(name = "execution_status", nullable = false, length = 50)
     private String executionStatus = "Pending";
+
+    @Column(name = "status", length = 50, insertable = false, updatable = false)
+    private String legacyStatus;
 
     @Column(name = "passed_test_cases")
     private Integer passedTestCases = 0;
@@ -38,6 +44,9 @@ public class CodingSubmission {
 
     @Column(name = "execution_time")
     private Double executionTime;
+
+    @Column(name = "diagnostics", columnDefinition = "TEXT")
+    private String diagnostics;
 
     @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
@@ -130,5 +139,21 @@ public class CodingSubmission {
 
     public void setSubmittedAt(LocalDateTime submittedAt) {
         this.submittedAt = submittedAt;
+    }
+
+    public String getLegacyLanguage() {
+        return legacyLanguage;
+    }
+
+    public String getLegacyStatus() {
+        return legacyStatus;
+    }
+
+    public String getDiagnostics() {
+        return diagnostics;
+    }
+
+    public void setDiagnostics(String diagnostics) {
+        this.diagnostics = diagnostics;
     }
 }
