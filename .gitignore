@@ -37,6 +37,23 @@ build/
 .env.*
 !.env.example
 
+# Private keys, certificates and keystores
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Local-only Spring configuration overrides
+application-local.properties
+application-local.yml
+application-*.local.properties
+application-*.local.yml
+
+# Claude Code local settings (may contain machine-specific permissions)
+.claude/settings.local.json
+
 # Uploaded resumes and documents
 uploads/
 

@@ -1,0 +1,3 @@
+# Test-only Spring Boot extensions (this file is on the test classpath only).
+org.springframework.boot.EnvironmentPostProcessor=\
+interview_platform.testsupport.TestSecretsEnvironmentPostProcessor
